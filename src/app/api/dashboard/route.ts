@@ -1,0 +1,62 @@
+import { and, desc, eq, gte, lte, sql } from "drizzle-orm";
+import { db } from "@/db";
+import { appointments, expenses, inventory, invoices, patients, payments } from "@/db/schema";
+import { handleError, requirePermission } from "@/lib/auth";
+import { addDays, todayStr } from "@/lib/utils";
+
+export const dynamic = "force-dynamic";
+
+export async function GET() {
+  try {
+    await requirePermission("dashboard", "view");
+    const today = todayStr();
+    const monthStart = today.slice(0, 8) + "01";
+    const prevMonthStart = todayStr(new Date(new Date().getFullYear(), new Date().getMonth() - 1, 1));
+    const prevMonthEnd = todayStr(new Date(new Date().getFullYear(), new Date().getMonth(), 0));
+    const d30 = todayStr(addDays(new Date(), -29));
+
+    const [todayAppts, unread, patientsTotal, newPatientsMonth, revMonth, revPrev, outstanding, expMonth, lowStock, upcoming, recentOnline, trend, statusMix] =
+      await Promise.all([
+        db.select().from(appointments).where(eq(appointments.date, today)).orderBy(appointments.time),
+        db.select({ c: sql<number>`count(*)::int` }).from(appointments).where(eq(appointments.isRead, false)),
+        db.select({ c: sql<number>`count(*)::int` }).from(patients),
+        db.select({ c: sql<number>`count(*)::int` }).from(patients).where(gte(patients.createdAt, new Date(monthStart))),
+        db.select({ s: sql<number>`coalesce(sum(amount),0)::float` }).from(payments).where(gte(payments.date, monthStart)),
+        db.select({ s: sql<number>`coalesce(sum(amount),0)::float` }).from(payments).where(and(gte(payments.date, prevMonthStart), lte(payments.date, prevMonthEnd))),
+        db.select({ s: sql<number>`coalesce(sum(total - paid),0)::float` }).from(invoices).where(sql`${invoices.status} <> 'paid'`),
+        db.select({ s: sql<number>`coalesce(sum(amount),0)::float` }).from(expenses).where(gte(expenses.date, monthStart)),
+        db.select().from(inventory).where(sql`${inventory.quantity} <= ${inventory.reorderLevel}`),
+        db.select().from(appointments).where(and(gte(appointments.date, today), sql`${appointments.status} in ('pending','confirmed')`)).orderBy(appointments.date, appointments.time).limit(8),
+        db.select().from(appointments).where(eq(appointments.source, "online")).orderBy(desc(appointments.createdAt)).limit(6),
+        db
+          .select({ date: payments.date, amount: sql<number>`sum(amount)::float` })
+          .from(payments)
+          .where(gte(payments.date, d30))
+          .groupBy(payments.date)
+          .orderBy(payments.date),
+        db.select({ status: appointments.status, c: sql<number>`count(*)::int` }).from(appointments).where(gte(appointments.date, d30)).groupBy(appointments.status),
+      ]);
+
+    return Response.json({
+      today: todayAppts,
+      kpis: {
+        todayCount: todayAppts.length,
+        unreadBookings: unread[0].c,
+        patients: patientsTotal[0].c,
+        newPatientsMonth: newPatientsMonth[0].c,
+        revenueMonth: revMonth[0].s,
+        revenuePrevMonth: revPrev[0].s,
+        outstanding: outstanding[0].s,
+        expensesMonth: expMonth[0].s,
+        lowStock: lowStock.length,
+      },
+      lowStock,
+      upcoming,
+      recentOnline,
+      trend,
+      statusMix,
+    });
+  } catch (e) {
+    return handleError(e);
+  }
+}

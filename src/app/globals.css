@@ -1,0 +1,219 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root,
+[data-theme="arihant"] {
+  --p1: #0fb5b1;
+  --p2: #154f9c;
+  --p3: #d4a017;
+}
+[data-theme="ocean"] { --p1: #0ea5e9; --p2: #4f46e5; --p3: #f59e0b; }
+[data-theme="sunset"] { --p1: #f97316; --p2: #db2777; --p3: #facc15; }
+[data-theme="royal"] { --p1: #8b5cf6; --p2: #4338ca; --p3: #f472b6; }
+[data-theme="emerald"] { --p1: #10b981; --p2: #0f766e; --p3: #fbbf24; }
+[data-theme="berry"] { --p1: #ec4899; --p2: #7c3aed; --p3: #22d3ee; }
+[data-theme="gold"] { --p1: #f59e0b; --p2: #dc2626; --p3: #0ea5e9; }
+[data-theme="midnight"] { --p1: #475569; --p2: #0f172a; --p3: #38bdf8; }
+
+html {
+  scroll-behavior: smooth;
+}
+body {
+  @apply bg-slate-50 text-slate-800 antialiased;
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Inter", sans-serif;
+}
+.dark body {
+  @apply bg-slate-950 text-slate-100;
+}
+
+/* Component classes live in the components layer so Tailwind utilities
+   (hidden, md:hidden, p-2, py-3 ...) can always override them. */
+@layer components {
+  .grad { background-image: linear-gradient(135deg, var(--p1), var(--p2)); }
+  .grad-r { background-image: linear-gradient(90deg, var(--p1), var(--p2)); }
+  .grad-text {
+    background-image: linear-gradient(135deg, var(--p1), var(--p2));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .grad-soft {
+    background-image: linear-gradient(135deg, color-mix(in srgb, var(--p1) 14%, transparent), color-mix(in srgb, var(--p2) 14%, transparent));
+  }
+  .grad-border { border-image: linear-gradient(135deg, var(--p1), var(--p2)) 1; }
+  .ring-brand:focus { outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--p1) 35%, transparent); }
+
+  .card {
+    @apply rounded-2xl border border-slate-200/80 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900;
+  }
+  .input {
+    @apply w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 placeholder:text-slate-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100;
+  }
+  .input:focus { outline: none; border-color: var(--p1); box-shadow: 0 0 0 3px color-mix(in srgb, var(--p1) 25%, transparent); }
+  .btn, .btn-primary, .btn-ghost, .btn-danger {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60;
+  }
+  .btn-primary { @apply text-white shadow-md hover:shadow-lg hover:brightness-110; background-image: linear-gradient(135deg, var(--p1), var(--p2)); }
+  .btn-ghost { @apply border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700; }
+  .btn-danger { @apply bg-rose-500 text-white hover:bg-rose-600; }
+  .badge { @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize; }
+  .label { @apply mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400; }
+
+  .table-wrap { @apply overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800; }
+  .table-wrap table { @apply w-full text-left text-sm; }
+  .table-wrap thead { @apply bg-slate-50 text-xs uppercase tracking-wide text-slate-500 dark:bg-slate-800/60 dark:text-slate-400; }
+  .table-wrap th { @apply px-4 py-3 font-semibold whitespace-nowrap; }
+  .table-wrap td { @apply border-t border-slate-100 px-4 py-2.5 align-middle dark:border-slate-800; }
+  .table-wrap tbody tr:hover { background: color-mix(in srgb, var(--p1) 6%, transparent); }
+}
+
+@keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
+@keyframes blob { 0%, 100% { transform: translate(0, 0) scale(1); } 33% { transform: translate(30px, -40px) scale(1.1); } 66% { transform: translate(-20px, 20px) scale(0.95); } }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+.animate-float { animation: float 6s ease-in-out infinite; }
+.animate-blob { animation: blob 14s ease-in-out infinite; }
+.animate-fadeUp { animation: fadeUp 0.6s ease-out both; }
+
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--p2) 35%, transparent); border-radius: 8px; }
+
+/* Public website templates: selected per client from Settings. */
+[data-site-design="serene"] .site-hero {
+  background: #f0fdfa;
+}
+[data-site-design="serene"] .site-hero > .grad-soft {
+  background-image: linear-gradient(135deg, #effcf8, #f1f7ff);
+}
+[data-site-design="serene"] .site-hero h1,
+[data-site-design="serene"] #doctor h2 {
+  font-family: Georgia, "Times New Roman", serif;
+  letter-spacing: -0.035em;
+}
+[data-site-design="serene"] .site-doctor {
+  background: #f4fbfa;
+}
+[data-site-design="serene"] .site-doctor > .grad-soft {
+  background-image: linear-gradient(110deg, #f4fbfa, #f3f7fc);
+}
+[data-site-design="serene"] .site-doctor img {
+  border-radius: 1.25rem;
+}
+
+[data-site-design="editorial"] .site-hero {
+  background-color: #101c32;
+}
+[data-site-design="editorial"] .site-hero > .grad-soft {
+  background-image: linear-gradient(120deg, #142642, #101c32 68%, #26354b);
+}
+[data-site-design="editorial"] .site-hero h1,
+[data-site-design="editorial"] .site-hero .site-copy {
+  color: #fff !important;
+}
+[data-site-design="editorial"] .site-hero .grad-text {
+  background-image: none;
+  color: #e6c66a;
+}
+[data-site-design="editorial"] .site-hero .card {
+  border-color: rgb(255 255 255 / 24%);
+  background-color: rgb(255 255 255 / 96%);
+}
+[data-site-design="editorial"] .site-doctor {
+  background: linear-gradient(135deg, #f7f5ef, #eeece5);
+}
+[data-site-design="editorial"] .site-doctor > .grad-soft {
+  background-image: none;
+}
+[data-site-design="editorial"] .site-doctor img {
+  border-radius: 0.75rem;
+}
+
+/* Keep the selected website preset readable in the global dark mode as well. */
+.dark [data-site-design="serene"] .site-hero {
+  background: #102725;
+}
+.dark [data-site-design="serene"] .site-hero > .grad-soft {
+  background-image: linear-gradient(135deg, #102725, #111c32);
+}
+.dark [data-site-design="serene"] .site-doctor {
+  background: #0f172a;
+}
+.dark [data-site-design="serene"] .site-doctor > .grad-soft {
+  background-image: linear-gradient(110deg, #0f172a, #122326);
+}
+.dark [data-site-design="editorial"] .site-doctor {
+  background: #111827;
+}
+.dark [data-site-design="editorial"] .site-doctor > .grad-soft {
+  background-image: linear-gradient(135deg, #111827, #182235);
+}
+
+@media print {
+  .no-print { display: none !important; }
+}
+
+/* Website design presets selected by the clinic in Settings. */
+[data-site-design="serene"] .site-hero {
+  background: #f0fdfa;
+}
+[data-site-design="serene"] .site-hero > .grad-soft {
+  background-image: linear-gradient(135deg, #effcf8, #f1f7ff);
+}
+[data-site-design="serene"] .site-hero h1,
+[data-site-design="serene"] #doctor h2 {
+  font-family: Georgia, "Times New Roman", serif;
+  letter-spacing: -0.035em;
+}
+[data-site-design="serene"] .site-doctor {
+  background: #f4fbfa;
+}
+[data-site-design="serene"] .site-doctor > .grad-soft {
+  background-image: linear-gradient(110deg, #f4fbfa, #f3f7fc);
+}
+[data-site-design="serene"] .site-doctor img {
+  border-radius: 1.25rem;
+}
+
+[data-site-design="editorial"] .site-hero {
+  background-color: #101c32;
+}
+[data-site-design="editorial"] .site-hero > .grad-soft {
+  background-image: linear-gradient(120deg, #142642, #101c32 68%, #26354b);
+}
+[data-site-design="editorial"] .site-hero h1,
+[data-site-design="editorial"] .site-hero .site-copy {
+  color: #fff !important;
+}
+[data-site-design="editorial"] .site-hero .grad-text {
+  background-image: none;
+  color: #e6c66a;
+}
+[data-site-design="editorial"] .site-hero .card {
+  border-color: rgb(255 255 255 / 24%);
+  background-color: rgb(255 255 255 / 96%);
+}
+[data-site-design="editorial"] .site-doctor {
+  background: linear-gradient(135deg, #f7f5ef, #eeece5);
+}
+[data-site-design="editorial"] .site-doctor > .grad-soft {
+  background-image: none;
+}
+[data-site-design="editorial"] .site-doctor img {
+  border-radius: 0.75rem;
+}
+
+/* Admin sidebar: cursor-following glow + slim curved scrollbar */
+.sidebar-spot::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background: radial-gradient(220px circle at var(--mx, -300px) var(--my, -300px), color-mix(in srgb, var(--p1) 14%, transparent), transparent 70%);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.sidebar-spot:hover::before { opacity: 1; }
+.sidebar-spot > * { position: relative; }
+.sidebar-scroll::-webkit-scrollbar { width: 4px; }
+.sidebar-scroll::-webkit-scrollbar-thumb { border-radius: 9999px; }
+@keyframes tipIn { from { opacity: 0; margin-left: -6px; } to { opacity: 1; margin-left: 0; } }
