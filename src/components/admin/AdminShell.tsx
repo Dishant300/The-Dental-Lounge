@@ -7,7 +7,7 @@ import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "re
 import {
   LayoutDashboard, Users, CalendarDays, Stethoscope, ClipboardList, Receipt, Calculator, FileSignature, Boxes, TrendingDown,
   Send, FileBarChart, BarChart3, UserCog, ShieldCheck, Settings, LogOut, Bell, Menu, Globe, X, Pill, CalendarCheck2, Banknote,
-  ChevronDown, ChevronsLeft, ChevronsRight, Search, GraduationCap, Megaphone, CopyPlus, type LucideIcon,
+  ChevronDown, ChevronsLeft, ChevronsRight, Search, GraduationCap, Megaphone, MessageSquareQuote, CopyPlus, type LucideIcon,
 } from "lucide-react";
 import { ThemeSwitcher } from "@/components/ThemeSwitcher";
 import { APP_VERSION } from "@/lib/version";
@@ -33,6 +33,7 @@ const GROUPS: { id: string; label: string; items: Item[] }[] = [
       { href: "/admin/appointments", label: "Appointments", icon: CalendarDays, module: "appointments" },
       { href: "/admin/notifications", label: "Email / WhatsApp", icon: Send, module: "notifications" },
       { href: "/admin/campaigns", label: "Campaigns & Posters", icon: Megaphone, module: "notifications" },
+      { href: "/admin/testimonials", label: "Testimonials", icon: MessageSquareQuote, module: "settings" },
     ],
   },
   {

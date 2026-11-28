@@ -6,6 +6,7 @@ import { getAllSettings } from "@/lib/settings";
 import { emailConfigured, whatsappApiConfigured, type ClinicInfo } from "@/lib/notify";
 import { applyPairs, syncClinicText } from "@/lib/clinic-sync";
 import { sanitizeIdPrefix } from "@/lib/clinic-id";
+import { cleanPlaceId } from "@/lib/google-reviews";
 
 export const dynamic = "force-dynamic";
 
@@ -36,6 +37,8 @@ export async function PUT(req: Request) {
       const incoming = { ...prev, ...(body.clinic as Partial<ClinicInfo>) } as ClinicInfo;
       incoming.idPrefix = sanitizeIdPrefix(incoming.idPrefix);
       incoming.mapUrl = String(incoming.mapUrl ?? "").trim();
+      incoming.googlePlaceId = cleanPlaceId(incoming.googlePlaceId);
+      incoming.feedbackUrl = String(incoming.feedbackUrl ?? "").trim();
       // Keep custom messages in step with the new clinic name, doctor and location details.
       const { clinic, pairs } = syncClinicText(prev, incoming);
       await upsert("clinic", clinic);

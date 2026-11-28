@@ -22,6 +22,7 @@ import {
   payroll,
   educationVideos,
   campaigns,
+  testimonials,
 } from "@/db/schema";
 import { hashPassword, HttpError } from "@/lib/auth";
 import { ageFromDob, genCode } from "@/lib/utils";
@@ -171,6 +172,35 @@ export const RESOURCES: Record<string, ResourceDef> = {
       } else if (mode === "create") {
         throw new HttpError(400, "A YouTube video link is required");
       }
+      return row;
+    },
+  },
+  testimonials: {
+    table: testimonials,
+    module: "settings",
+    search: ["patientName", "treatment", "quote", "source"],
+    dateCol: "createdAt",
+    beforeWrite: (row, mode) => {
+      if (row.patientName !== undefined && !String(row.patientName ?? "").trim()) throw new HttpError(400, "Patient name is required");
+      if (row.rating !== undefined) row.rating = Math.min(5, Math.max(1, Math.round(Number(row.rating) || 5)));
+      if (row.link !== undefined) {
+        const raw = String(row.link ?? "").trim();
+        if (raw) {
+          let url: URL;
+          try {
+            url = new URL(raw.includes("://") ? raw : `https://${raw}`);
+          } catch {
+            throw new HttpError(400, "Enter a valid testimonial link (https://…)");
+          }
+          if (!["http:", "https:"].includes(url.protocol)) throw new HttpError(400, "Testimonial links must start with http:// or https://");
+          row.link = url.toString();
+          row.youtubeId = extractYoutubeId(row.link);
+        } else {
+          row.link = null;
+          row.youtubeId = null;
+        }
+      }
+      if (mode === "create" && !row.link && !String(row.quote ?? "").trim()) throw new HttpError(400, "Add a testimonial link or the patient's words");
       return row;
     },
   },

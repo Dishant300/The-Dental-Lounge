@@ -1,16 +1,18 @@
 import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { eq } from "drizzle-orm";
+import { asc, desc, eq } from "drizzle-orm";
 import { Sparkles, ShieldCheck, HeartPulse, Star, Award, Clock3, Smile, Stethoscope, CalendarCheck, Phone, MessageCircle, MapPin, Navigation } from "lucide-react";
 import { db } from "@/db";
-import { treatments } from "@/db/schema";
+import { testimonials, treatments } from "@/db/schema";
 import { getAllSettings, isWebsiteEnabled } from "@/lib/settings";
 import { formatINR } from "@/lib/utils";
 import { mapEmbedUrl, mapLink } from "@/lib/clinic-id";
 import { Navbar } from "@/components/site/Navbar";
 import { Footer } from "@/components/site/Footer";
 import { BookingForm } from "@/components/site/BookingForm";
+import { Reviews } from "@/components/site/Reviews";
+import { getGoogleReviews } from "@/lib/google-reviews";
 
 export const dynamic = "force-dynamic";
 
@@ -20,6 +22,28 @@ export default async function HomePage() {
   const { clinic } = await getAllSettings();
   if (!isWebsiteEnabled(clinic)) redirect("/admin/login");
   const services = await db.select().from(treatments).where(eq(treatments.isActive, true)).limit(12);
+  const [google, publicTestimonials] = await Promise.all([
+    getGoogleReviews(clinic).then((r) => r.data),
+    db
+      .select({
+        id: testimonials.id,
+        patientName: testimonials.patientName,
+        treatment: testimonials.treatment,
+        rating: testimonials.rating,
+        quote: testimonials.quote,
+        link: testimonials.link,
+        youtubeId: testimonials.youtubeId,
+        source: testimonials.source,
+      })
+      .from(testimonials)
+      .where(eq(testimonials.isActive, true))
+      .orderBy(asc(testimonials.sortOrder), desc(testimonials.createdAt))
+      .limit(24)
+      .catch((e) => {
+        console.error("Testimonials query failed", e);
+        return [];
+      }),
+  ]);
   const specialties = clinic.doctorSpecialties.split(/\n|,/).map((x) => x.trim()).filter(Boolean);
 
   const carePromises = [
@@ -172,7 +196,7 @@ export default async function HomePage() {
       </section>
 
       {/* CARE PROMISES */}
-      <section id="testimonials" className="relative overflow-hidden py-20">
+      <section id="promise" className="relative overflow-hidden py-20">
         <div className="grad absolute inset-0 opacity-95" />
         <div className="relative mx-auto max-w-7xl px-4 text-white sm:px-6">
           <div className="text-center">
@@ -190,6 +214,9 @@ export default async function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* REVIEWS & TESTIMONIALS */}
+      <Reviews clinicName={clinic.name} google={google} testimonials={publicTestimonials} reviewUrl={clinic.feedbackUrl?.trim() || ""} />
 
       {/* BOOKING */}
       <section id="book" className="mx-auto max-w-7xl px-4 py-20 sm:px-6">

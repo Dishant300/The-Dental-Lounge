@@ -10,7 +10,7 @@ const links = [
   { href: "/#services", label: "Services" },
   { href: "/#doctor", label: "Our Dentist" },
   { href: "/#why", label: "Why Us" },
-  { href: "/#testimonials", label: "Patient Care" },
+  { href: "/#testimonials", label: "Reviews" },
   { href: "/education", label: "Patient Education" },
   { href: "/#location", label: "Location" },
   { href: "/#contact", label: "Contact" },

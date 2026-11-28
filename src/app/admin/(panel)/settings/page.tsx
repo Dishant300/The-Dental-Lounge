@@ -234,6 +234,7 @@ export default function SettingsPage() {
                   </a>
                 )}
               </div>
+              <GoogleReviewsSettings clinic={clinic} editable={editable} onChange={(patch) => setClinic({ ...clinic, ...patch })} />
               {choice("websiteMode", "Client Product", [["website-panel", "Website + Backend Panel"], ["panel-only", "Only Backend Panel"]])}
               {choice("websiteDesign", "Front Website Design", [["vibrant", "Vibrant Gradient"], ["serene", "Serene & Clinical"], ["editorial", "Editorial / Premium"]])}
             </div>
@@ -285,7 +286,7 @@ export default function SettingsPage() {
               <h4 className="flex items-center gap-2 text-sm font-bold"><MessageCircle size={16} className="text-[var(--p1)]" /> WhatsApp Numbers</h4>
               {field("whatsapp", "Clinic WhatsApp (digits only)")}
               {field("doctorWhatsapp", "Doctor WhatsApp (with country code)")}
-              {field("feedbackUrl", "Feedback / Review Link")}
+              {field("feedbackUrl", "Feedback / Google Review Link")}
               {editable && <button className="btn-primary w-full justify-center" disabled={busy} onClick={() => save("clinic")}><Save size={16} /> Save</button>}
             </div>
           </div>
@@ -373,6 +374,67 @@ export default function SettingsPage() {
           </ul>
         </div>
       )}
+    </div>
+  );
+}
+
+type ReviewsStatus = { configured: boolean; data: { name: string; rating: number | null; total: number; reviews: unknown[]; mapsUrl: string } | null; error?: string };
+
+function GoogleReviewsSettings({ clinic, editable, onChange }: { clinic: ClinicInfo; editable: boolean; onChange: (patch: Partial<ClinicInfo>) => void }) {
+  const [status, setStatus] = useState<ReviewsStatus | null>(null);
+  const [checking, setChecking] = useState(false);
+  async function refresh() {
+    setChecking(true);
+    try {
+      setStatus(await api<ReviewsStatus>("/api/google-reviews?refresh=1"));
+    } catch {
+      setStatus({ configured: false, data: null, error: "Could not check Google reviews" });
+    } finally {
+      setChecking(false);
+    }
+  }
+  useEffect(() => {
+    let alive = true;
+    api<ReviewsStatus>("/api/google-reviews")
+      .then((s) => alive && setStatus(s))
+      .catch(() => alive && setStatus({ configured: false, data: null, error: "Could not check Google reviews" }));
+    return () => {
+      alive = false;
+    };
+  }, []);
+  return (
+    <div className="sm:col-span-2 rounded-2xl border border-slate-200 p-4 dark:border-slate-700">
+      <label className="label flex items-center gap-2"><Star size={16} className="text-amber-400" /> Google Reviews on Website</label>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div>
+          <label className="label">Google Review Link (&quot;Write a review&quot; button)</label>
+          <input className="input" disabled={!editable} placeholder="https://g.page/r/…/review" value={clinic.feedbackUrl ?? ""} onChange={(e) => onChange({ feedbackUrl: e.target.value })} />
+        </div>
+        <div>
+          <label className="label">Google Place ID (optional)</label>
+          <input className="input font-mono" disabled={!editable} placeholder="ChIJ…" value={clinic.googlePlaceId ?? ""} onChange={(e) => onChange({ googlePlaceId: e.target.value })} />
+        </div>
+      </div>
+      <p className="mt-2 text-xs text-slate-500">
+        Real Google rating and the latest reviews are loaded live from Google and refreshed every 6 hours. If reviews show a different business, paste your clinic&apos;s Place ID (find it with Google&apos;s{" "}
+        <a className="font-semibold text-[var(--p1)] hover:underline" href="https://developers.google.com/maps/documentation/places/web-service/place-id#find-id" target="_blank" rel="noreferrer">Place ID Finder</a>) and save.
+      </p>
+      <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
+        {!status ? (
+          <span className="text-slate-400">Checking Google connection…</span>
+        ) : status.data ? (
+          <span className="rounded-full bg-emerald-50 px-3 py-1 font-semibold text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300">
+            ✓ Connected: {status.data.name} · {status.data.rating ?? "–"}★ from {status.data.total} reviews
+          </span>
+        ) : (
+          <span className="rounded-full bg-amber-50 px-3 py-1 font-semibold text-amber-700 dark:bg-amber-950/50 dark:text-amber-300">
+            {status.configured ? status.error || "No Google reviews found" : "Google Places API key not configured yet"}
+          </span>
+        )}
+        <button type="button" className="btn-ghost !py-1 text-xs" disabled={checking} onClick={refresh}>{checking ? "Refreshing…" : "Refresh now"}</button>
+        {status?.data?.mapsUrl && <a href={status.data.mapsUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-semibold text-[var(--p1)] hover:underline"><ExternalLink size={12} /> Open on Google</a>}
+      </div>
+      <p className="mt-2 text-xs text-slate-400">Save clinic details before pressing Refresh after changing the Place ID.</p>
     </div>
   );
 }
