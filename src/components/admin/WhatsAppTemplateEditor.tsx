@@ -4,16 +4,28 @@ import { useMemo, useRef, useState } from "react";
 import { RotateCcw, Smile, Eye } from "lucide-react";
 import type { ClinicInfo } from "@/lib/notify";
 import {
+  REGISTRATION_PLACEHOLDERS,
   SAMPLE_APPOINTMENT,
+  SAMPLE_PATIENT,
   TEMPLATE_PLACEHOLDERS,
   TEMPLATE_PRESETS,
   appointmentFeedbackText,
   doctorAppointmentText,
   patientAppointmentText,
+  patientRegistrationText,
   type TemplateKind,
 } from "@/lib/message-templates";
 
-const QUICK_EMOJIS = ["😊", "😁", "🦷", "✨", "🪥", "💙", "🙏", "✅", "⏰", "🗓️", "📍", "📞", "👩‍⚕️", "🎉", "⭐", "💡", "👉", "🌟", "🧸", "🔔"];
+/** Emojis and text icons that render natively inside WhatsApp messages. */
+const EMOJI_GROUPS: { id: string; label: string; items: string[] }[] = [
+  { id: "smileys", label: "😊 Smileys", items: ["😊", "😁", "😃", "🙂", "😍", "🥰", "😇", "🤗", "😎", "🤩", "😌", "😉", "😬", "😟", "🥳", "👋", "🙏", "👍", "👏", "💪", "🙋", "🙌", "🤝", "✌️"] },
+  { id: "dental", label: "🦷 Dental & Health", items: ["🦷", "🪥", "🧵", "🪞", "👩‍⚕️", "👨‍⚕️", "🩺", "💉", "💊", "🩹", "🩻", "🔬", "🧪", "🏥", "😷", "🧊", "💧", "🍎", "🥛", "🍋", "🧸", "👑", "🔩", "🛠️"] },
+  { id: "celebrate", label: "🎉 Celebrate", items: ["🎉", "🎊", "✨", "🌟", "⭐", "💫", "🎁", "🎈", "🏆", "🥇", "💐", "🌸", "🌺", "🌈", "☀️", "🌤️", "🌙", "🔥", "💙", "💚", "💛", "🧡", "❤️", "💖"] },
+  { id: "info", label: "📌 Info Icons", items: ["🪪", "🆔", "📅", "🗓️", "⏰", "⌛", "⏳", "🕘", "📍", "🗺️", "📞", "📱", "📲", "💬", "📧", "🔗", "🌐", "📄", "🧾", "💳", "💰", "🔔", "📢", "💡"] },
+  { id: "status", label: "✅ Status & Arrows", items: ["✅", "☑️", "✔️", "❌", "⚠️", "❗", "❓", "🔄", "🔁", "🆕", "🆓", "🔝", "👉", "👇", "👆", "➡️", "⬇️", "➜", "➤", "▶️", "🔹", "🔸", "🟢", "🔴"] },
+  { id: "symbols", label: "★ Text Icons", items: ["★", "☆", "✦", "✧", "❖", "◆", "◇", "●", "○", "•", "▪", "►", "✓", "✗", "☎", "✉", "✆", "⌚", "⚕", "♥", "♡", "☺", "✿", "❀"] },
+  { id: "dividers", label: "━ Dividers", items: ["━━━━━━━━━━━━━━━", "┏━━━━━━━━━━━━━━━┓", "┗━━━━━━━━━━━━━━━┛", "─────────────", "• • • • • • • •", "✦ ✦ ✦", "〰️〰️〰️〰️", "▬▬▬▬▬▬▬▬"] },
+];
 
 const PREVIEW_STATUSES = ["pending", "confirmed", "completed", "cancelled", "no-show", "rescheduled"] as const;
 
@@ -43,11 +55,16 @@ export function WhatsAppTemplateEditor({
   const ref = useRef<HTMLTextAreaElement>(null);
   const [previewStatus, setPreviewStatus] = useState<(typeof PREVIEW_STATUSES)[number]>("confirmed");
   const [showEmoji, setShowEmoji] = useState(false);
+  const [emojiGroup, setEmojiGroup] = useState(EMOJI_GROUPS[0].id);
+  const placeholders = kind === "patientRegistrationMessage" ? REGISTRATION_PLACEHOLDERS : TEMPLATE_PLACEHOLDERS;
   const value = String(clinic[kind] ?? "");
   const presets = TEMPLATE_PRESETS[kind];
   const activePreset = presets.find((p) => p.template.trim() === value.trim())?.id;
 
   const preview = useMemo(() => {
+    if (kind === "patientRegistrationMessage") {
+      return patientRegistrationText(SAMPLE_PATIENT, { ...clinic, [kind]: value }, typeof window === "undefined" ? "" : window.location.origin);
+    }
     const today = new Date();
     const tomorrow = new Date(today.getTime() + 86_400_000);
     const iso = `${tomorrow.getFullYear()}-${String(tomorrow.getMonth() + 1).padStart(2, "0")}-${String(tomorrow.getDate()).padStart(2, "0")}`;
@@ -116,21 +133,41 @@ export function WhatsAppTemplateEditor({
             <>
               <div className="mt-2 flex items-center gap-2">
                 <button type="button" className="btn-ghost !px-2 !py-1 text-xs" onClick={() => setShowEmoji((s) => !s)}>
-                  <Smile size={14} /> Emojis
+                  <Smile size={14} /> Emojis & Icons
                 </button>
                 <span className="text-[11px] text-slate-400">Use *bold* and _italic_ like WhatsApp.</span>
               </div>
               {showEmoji && (
-                <div className="mt-2 flex flex-wrap gap-1">
-                  {QUICK_EMOJIS.map((e) => (
-                    <button key={e} type="button" className="rounded-lg px-1.5 py-0.5 text-lg hover:bg-slate-100 dark:hover:bg-slate-800" onClick={() => insert(e)}>
-                      {e}
-                    </button>
-                  ))}
+                <div className="mt-2 rounded-xl border border-slate-200 p-2 dark:border-slate-700">
+                  <div className="mb-2 flex flex-wrap gap-1">
+                    {EMOJI_GROUPS.map((g) => (
+                      <button
+                        key={g.id}
+                        type="button"
+                        onClick={() => setEmojiGroup(g.id)}
+                        className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${emojiGroup === g.id ? "bg-[var(--p1)] text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300"}`}
+                      >
+                        {g.label}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="flex max-h-40 flex-wrap gap-1 overflow-y-auto">
+                    {(EMOJI_GROUPS.find((g) => g.id === emojiGroup) ?? EMOJI_GROUPS[0]).items.map((e) => (
+                      <button
+                        key={e}
+                        type="button"
+                        title={e}
+                        className={`rounded-lg px-1.5 py-0.5 hover:bg-slate-100 dark:hover:bg-slate-800 ${emojiGroup === "dividers" ? "font-mono text-xs" : "text-lg"}`}
+                        onClick={() => insert(emojiGroup === "dividers" ? `${e}\n` : e)}
+                      >
+                        {e}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               )}
               <div className="mt-2 flex flex-wrap gap-1">
-                {TEMPLATE_PLACEHOLDERS.map((p) => (
+                {placeholders.map((p) => (
                   <button
                     key={p.key}
                     type="button"
@@ -149,7 +186,7 @@ export function WhatsAppTemplateEditor({
         <div className="flex flex-col">
           <div className="mb-2 flex flex-wrap items-center gap-1 text-xs text-slate-500">
             <Eye size={14} /> Live preview
-            {kind !== "feedbackMessage" && (
+            {kind !== "feedbackMessage" && kind !== "patientRegistrationMessage" && (
               <select className="input !ml-auto !w-auto !py-1 text-xs" value={previewStatus} onChange={(e) => setPreviewStatus(e.target.value as typeof previewStatus)}>
                 {PREVIEW_STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
               </select>

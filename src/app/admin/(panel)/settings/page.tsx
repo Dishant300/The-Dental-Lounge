@@ -1,13 +1,28 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Save, Palette, Building2, Moon, Sun, ImageUp, Trash2, Stethoscope, MessageCircle } from "lucide-react";
+import { Save, Palette, Building2, Moon, Sun, ImageUp, Trash2, Stethoscope, MessageCircle, PlugZap, UserPlus, CalendarCheck, BellRing, Star, type LucideIcon } from "lucide-react";
 import { api, useAdmin } from "@/components/admin/context";
 import { PageHeader } from "@/components/admin/ui";
 import { GradientPicker } from "@/components/ThemeSwitcher";
 import { useTheme } from "@/components/ThemeProvider";
 import type { ClinicInfo } from "@/lib/notify";
 import { WhatsAppTemplateEditor } from "@/components/admin/WhatsAppTemplateEditor";
+import type { TemplateKind } from "@/lib/message-templates";
+
+const TABS: { id: string; label: string; icon: LucideIcon }[] = [
+  { id: "clinic", label: "Clinic Profile", icon: Building2 },
+  { id: "whatsapp", label: "WhatsApp Templates", icon: MessageCircle },
+  { id: "branding", label: "Branding & Theme", icon: Palette },
+  { id: "integrations", label: "Integrations", icon: PlugZap },
+];
+
+const WA_TEMPLATES: { kind: TemplateKind; label: string; title: string; hint: string; icon: LucideIcon }[] = [
+  { kind: "patientRegistrationMessage", label: "🎉 Patient Registration", title: "🎉 Patient Registration Welcome Message", hint: "Sent to a new patient when they are registered on the Patients page. Includes their Patient ID, booking link and clinic hours.", icon: UserPlus },
+  { kind: "patientAppointmentMessage", label: "💬 Patient Appointment", title: "💬 Patient Appointment Message", hint: "Sent to the patient when an appointment is booked, its status changes or it is rescheduled.", icon: CalendarCheck },
+  { kind: "doctorAppointmentMessage", label: "🩺 Doctor Notification", title: "🩺 Doctor Appointment Notification", hint: "Sent to the doctor's WhatsApp for every new, updated or rescheduled appointment.", icon: BellRing },
+  { kind: "feedbackMessage", label: "⭐ Post-visit Feedback", title: "⭐ Post-visit Feedback WhatsApp Message", hint: "Sent after a completed visit to request a review.", icon: Star },
+];
 
 export default function SettingsPage() {
   const { toast, can, setClinic: setAdminClinic } = useAdmin();
@@ -20,6 +35,17 @@ export default function SettingsPage() {
   const [hasDoctorPhoto, setHasDoctorPhoto] = useState(false);
   const [doctorPhotoPreview, setDoctorPhotoPreview] = useState<string | null>(null);
   const [doctorPhotoBust, setDoctorPhotoBust] = useState(0);
+  // The page shows "Loading…" until settings arrive, so reading the hash here cannot cause a hydration mismatch.
+  const [tab, setTabState] = useState(() => {
+    const fromHash = typeof window === "undefined" ? "" : window.location.hash.replace("#", "");
+    return TABS.some((t) => t.id === fromHash) ? fromHash : "clinic";
+  });
+  const [waKind, setWaKind] = useState<TemplateKind>("patientRegistrationMessage");
+
+  function setTab(id: string) {
+    setTabState(id);
+    window.history.replaceState(null, "", `#${id}`);
+  }
 
   function pickLogo(file: File | undefined) {
     if (!file) return;
@@ -119,45 +145,56 @@ export default function SettingsPage() {
     </div>
   );
 
+  const activeTemplate = WA_TEMPLATES.find((t) => t.kind === waKind) ?? WA_TEMPLATES[0];
+  const saveButton = (text: string) => editable && <button className="btn-primary mt-5" disabled={busy} onClick={() => save("clinic")}><Save size={16} /> {text}</button>;
+
   return (
     <div className="space-y-6">
-      <PageHeader title="Settings" subtitle="Clinic branding, contact details and the default gradient theme." />
-      <div className="grid gap-6 xl:grid-cols-2">
-        <div className="card p-6">
-          <h3 className="mb-4 flex items-center gap-2 text-lg font-bold"><Building2 className="text-[var(--p1)]" /> Clinic Profile</h3>
-          <div className="grid gap-4 sm:grid-cols-2">
-            {field("name", "Clinic Name")}
-            {field("doctor", "Doctor Name")}
-            {field("doctorDegree", "Doctor Degrees / Qualifications")}
-            {field("doctorTitle", "Doctor Title / Designation")}
-            {field("doctorBio", "Doctor Biography", true, true)}
-            {field("doctorSpecialties", "Doctor Specialties (one per line)", true, true)}
-            {field("tagline", "Tagline", true)}
-            {field("phone", "Phone")}
-            {field("whatsapp", "WhatsApp Number (with country code, digits only)")}
-            {field("email", "Email")}
-            {field("gstin", "GSTIN (optional)")}
-            {field("address", "Address", true)}
-            {field("hours", "Working Hours", true)}
-            {choice("websiteMode", "Client Product", [["website-panel", "Website + Backend Panel"], ["panel-only", "Only Backend Panel"]])}
-            {choice("websiteDesign", "Front Website Design", [["vibrant", "Vibrant Gradient"], ["serene", "Serene & Clinical"], ["editorial", "Editorial / Premium"]])}
-          </div>
-          {editable && <button className="btn-primary mt-5" disabled={busy} onClick={() => save("clinic")}><Save size={16} /> Save Clinic Details</button>}
-        </div>
-        <div className="space-y-6">
+      <PageHeader title="Settings" subtitle="Clinic profile, WhatsApp message templates, branding and integrations." />
+
+      <div role="tablist" aria-label="Settings sections" className="card flex gap-1 overflow-x-auto p-1.5">
+        {TABS.map((t) => {
+          const Icon = t.icon;
+          const active = tab === t.id;
+          return (
+            <button
+              key={t.id}
+              role="tab"
+              aria-selected={active}
+              type="button"
+              onClick={() => setTab(t.id)}
+              className={`flex shrink-0 items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition ${active ? "grad text-white shadow" : "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"}`}
+            >
+              <Icon size={16} /> {t.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {tab === "clinic" && (
+        <div className="grid gap-6 xl:grid-cols-[2fr_1fr]">
           <div className="card p-6">
-            <h3 className="mb-1 flex items-center gap-2 text-lg font-bold"><MessageCircle className="text-[var(--p1)]" /> WhatsApp Templates & Feedback</h3>
-            <p className="mb-4 text-sm text-slate-500">Appointment booking and status changes can open a message for both patient and doctor. A configured WhatsApp Cloud API sends automatically; otherwise WhatsApp opens with the message ready for you to press Send. Pick a ready-made style, add emojis, or tap a placeholder to insert it — smart placeholders like greeting, status_headline and day_hint adapt automatically to each appointment.</p>
-            <div className="grid gap-4">
-              {field("doctorWhatsapp", "Doctor WhatsApp (with country code)")}
-              <WhatsAppTemplateEditor kind="patientAppointmentMessage" label="💬 Patient Appointment Message" clinic={clinic} editable={editable} onChange={(v) => setClinic({ ...clinic, patientAppointmentMessage: v })} />
-              <WhatsAppTemplateEditor kind="doctorAppointmentMessage" label="🩺 Doctor Appointment Notification" clinic={clinic} editable={editable} onChange={(v) => setClinic({ ...clinic, doctorAppointmentMessage: v })} />
-              {field("feedbackUrl", "Post-visit Feedback / Review Link", true)}
-              <WhatsAppTemplateEditor kind="feedbackMessage" label="⭐ Post-visit Feedback WhatsApp Message" clinic={clinic} editable={editable} onChange={(v) => setClinic({ ...clinic, feedbackMessage: v })} />
+            <h3 className="mb-4 flex items-center gap-2 text-lg font-bold"><Building2 className="text-[var(--p1)]" /> Clinic Profile</h3>
+            <div className="grid gap-4 sm:grid-cols-2">
+              {field("name", "Clinic Name")}
+              {field("doctor", "Doctor Name")}
+              {field("doctorDegree", "Doctor Degrees / Qualifications")}
+              {field("doctorTitle", "Doctor Title / Designation")}
+              {field("doctorBio", "Doctor Biography", true, true)}
+              {field("doctorSpecialties", "Doctor Specialties (one per line)", true, true)}
+              {field("tagline", "Tagline", true)}
+              {field("phone", "Phone")}
+              {field("whatsapp", "WhatsApp Number (with country code, digits only)")}
+              {field("email", "Email")}
+              {field("gstin", "GSTIN (optional)")}
+              {field("address", "Address", true)}
+              {field("hours", "Working Hours", true)}
+              {choice("websiteMode", "Client Product", [["website-panel", "Website + Backend Panel"], ["panel-only", "Only Backend Panel"]])}
+              {choice("websiteDesign", "Front Website Design", [["vibrant", "Vibrant Gradient"], ["serene", "Serene & Clinical"], ["editorial", "Editorial / Premium"]])}
             </div>
-            {editable && <button className="btn-primary mt-4" disabled={busy} onClick={() => save("clinic")}><Save size={16} /> Save WhatsApp Settings</button>}
+            {saveButton("Save Clinic Details")}
           </div>
-          <div className="card p-6">
+          <div className="card h-fit p-6">
             <h3 className="mb-1 flex items-center gap-2 text-lg font-bold"><Stethoscope className="text-[var(--p1)]" /> Doctor Photo</h3>
             <p className="mb-4 text-sm text-slate-500">Upload the lead dentist&apos;s portrait (PNG, JPG or WebP). It appears beside the dentist biography on the front website. If no photo is set, the bundled sample portrait is used.</p>
             <div className="flex flex-wrap items-center gap-4">
@@ -173,23 +210,100 @@ export default function SettingsPage() {
               </div>
             </div>
           </div>
+        </div>
+      )}
+
+      {tab === "whatsapp" && (
+        <div className="grid gap-6 lg:grid-cols-[260px_1fr]">
+          <div className="space-y-4">
+            <div className="card p-2">
+              <p className="px-3 pb-1 pt-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">Message Templates</p>
+              <nav className="flex gap-1 overflow-x-auto lg:flex-col" aria-label="WhatsApp templates">
+                {WA_TEMPLATES.map((t) => {
+                  const Icon = t.icon;
+                  const active = waKind === t.kind;
+                  return (
+                    <button
+                      key={t.kind}
+                      type="button"
+                      onClick={() => setWaKind(t.kind)}
+                      className={`flex shrink-0 items-center gap-2 rounded-xl px-3 py-2 text-left text-sm font-semibold transition ${active ? "bg-[var(--p1)] text-white shadow" : "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"}`}
+                    >
+                      <Icon size={16} /> {t.label}
+                    </button>
+                  );
+                })}
+              </nav>
+            </div>
+            <div className="card space-y-4 p-4">
+              <h4 className="flex items-center gap-2 text-sm font-bold"><MessageCircle size={16} className="text-[var(--p1)]" /> WhatsApp Numbers</h4>
+              {field("whatsapp", "Clinic WhatsApp (digits only)")}
+              {field("doctorWhatsapp", "Doctor WhatsApp (with country code)")}
+              {field("feedbackUrl", "Feedback / Review Link")}
+              {editable && <button className="btn-primary w-full justify-center" disabled={busy} onClick={() => save("clinic")}><Save size={16} /> Save</button>}
+            </div>
+          </div>
+
           <div className="card p-6">
-            <h3 className="mb-1 flex items-center gap-2 text-lg font-bold"><ImageUp className="text-[var(--p1)]" /> Clinic Logo</h3>
-            <p className="mb-4 text-sm text-slate-500">Upload this clinic&apos;s own logo (PNG, JPG or WebP). It replaces the logo on the website, admin panel, login screen, invoices, estimates and payslips.</p>
-            <div className="flex flex-wrap items-center gap-4">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={logoPreview ?? `/api/logo?v=${logoBust}`} alt="Clinic logo" className="h-24 w-24 rounded-2xl border border-slate-200 bg-white object-contain p-1 dark:border-slate-700" />
-              <div className="space-y-2">
-                {editable && <input type="file" accept="image/png,image/jpeg,image/webp" aria-label="Upload clinic logo" className="input text-xs" onChange={(e) => pickLogo(e.target.files?.[0])} />}
-                <div className="flex flex-wrap gap-2">
-                  {editable && logoPreview && <button className="btn-primary" disabled={busy} onClick={() => saveLogo(logoPreview)}><Save size={16} /> Save Logo</button>}
-                  {editable && hasLogo && !logoPreview && <button className="btn-ghost" disabled={busy} onClick={() => saveLogo(null)}><Trash2 size={16} /> Remove (use default)</button>}
+            <h3 className="mb-1 flex items-center gap-2 text-lg font-bold">{activeTemplate.title}</h3>
+            <p className="mb-4 text-sm text-slate-500">
+              {activeTemplate.hint} Pick a ready-made style, add emojis & icons, or tap a placeholder to insert it. A configured WhatsApp Cloud API sends automatically; otherwise WhatsApp opens with the message ready for you to press Send.
+            </p>
+            {waKind === "patientRegistrationMessage" && (
+              <label className="mb-4 flex items-center gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-3 text-sm dark:border-emerald-900 dark:bg-emerald-950/40">
+                <input
+                  type="checkbox"
+                  className="h-4 w-4 accent-[var(--p1)]"
+                  disabled={!editable}
+                  checked={clinic.sendRegistrationMessage !== false}
+                  onChange={(e) => setClinic({ ...clinic, sendRegistrationMessage: e.target.checked })}
+                />
+                <span><b>Send automatically on registration</b> — when a new patient with a mobile number is saved. You can always resend it with the 🎉 button on the Patients list.</span>
+              </label>
+            )}
+            <WhatsAppTemplateEditor
+              key={waKind}
+              kind={waKind}
+              label={activeTemplate.label}
+              clinic={clinic}
+              editable={editable}
+              onChange={(v) => setClinic({ ...clinic, [waKind]: v })}
+            />
+            {saveButton("Save WhatsApp Templates")}
+          </div>
+        </div>
+      )}
+
+      {tab === "branding" && (
+        <div className="grid gap-6 xl:grid-cols-2">
+          <div className="space-y-6">
+            <div className="card p-6">
+              <h3 className="mb-1 flex items-center gap-2 text-lg font-bold"><ImageUp className="text-[var(--p1)]" /> Clinic Logo</h3>
+              <p className="mb-4 text-sm text-slate-500">Upload this clinic&apos;s own logo (PNG, JPG or WebP). It replaces the logo on the website, admin panel, login screen, invoices, estimates and payslips.</p>
+              <div className="flex flex-wrap items-center gap-4">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={logoPreview ?? `/api/logo?v=${logoBust}`} alt="Clinic logo" className="h-24 w-24 rounded-2xl border border-slate-200 bg-white object-contain p-1 dark:border-slate-700" />
+                <div className="space-y-2">
+                  {editable && <input type="file" accept="image/png,image/jpeg,image/webp" aria-label="Upload clinic logo" className="input text-xs" onChange={(e) => pickLogo(e.target.files?.[0])} />}
+                  <div className="flex flex-wrap gap-2">
+                    {editable && logoPreview && <button className="btn-primary" disabled={busy} onClick={() => saveLogo(logoPreview)}><Save size={16} /> Save Logo</button>}
+                    {editable && hasLogo && !logoPreview && <button className="btn-ghost" disabled={busy} onClick={() => saveLogo(null)}><Trash2 size={16} /> Remove (use default)</button>}
+                  </div>
+                  <p className="text-xs text-slate-400">{logoPreview ? "Preview — press Save Logo to apply." : hasLogo ? "Custom logo in use." : "Default logo in use."}</p>
                 </div>
-                <p className="text-xs text-slate-400">{logoPreview ? "Preview — press Save Logo to apply." : hasLogo ? "Custom logo in use." : "Default logo in use."}</p>
+              </div>
+            </div>
+            <div className="card p-6">
+              <h3 className="mb-2 text-lg font-bold">Live Preview</h3>
+              <div data-site-design={clinic.websiteDesign} className="site-hero grad overflow-hidden rounded-2xl p-6 text-white">
+                <p className="text-xs font-bold uppercase tracking-widest text-white/80">{clinic.tagline}</p>
+                <p className="mt-1 text-2xl font-black">{clinic.name}</p>
+                <p className="text-sm text-white/90">{clinic.doctor}{clinic.doctorDegree ? ` · ${clinic.doctorDegree}` : ""}</p>
+                <button className="btn-primary mt-4">Book Appointment</button>
               </div>
             </div>
           </div>
-          <div className="card p-6">
+          <div className="card h-fit p-6">
             <h3 className="mb-1 flex items-center gap-2 text-lg font-bold"><Palette className="text-[var(--p1)]" /> Gradient Theme</h3>
             <p className="mb-4 text-sm text-slate-500">Pick a gradient — it applies instantly to the admin panel and public website. Save to make it the default for all visitors.</p>
             <GradientPicker />
@@ -200,25 +314,19 @@ export default function SettingsPage() {
             </div>
             {editable && <button className="btn-primary mt-5" disabled={busy} onClick={() => save("theme")}><Save size={16} /> Save as Site Default</button>}
           </div>
-          <div className="card p-6">
-            <h3 className="mb-2 text-lg font-bold">Live Preview</h3>
-            <div data-site-design={clinic.websiteDesign} className="site-hero grad overflow-hidden rounded-2xl p-6 text-white">
-              <p className="text-xs font-bold uppercase tracking-widest text-white/80">{clinic.tagline}</p>
-              <p className="mt-1 text-2xl font-black">{clinic.name}</p>
-              <p className="text-sm text-white/90">{clinic.doctor}{clinic.doctorDegree ? ` · ${clinic.doctorDegree}` : ""}</p>
-              <button className="btn-primary mt-4">Book Appointment</button>
-            </div>
-          </div>
-          <div className="card p-6 text-sm">
-            <h3 className="mb-2 text-lg font-bold">Integrations (environment variables)</h3>
-            <ul className="list-disc space-y-1 pl-5 text-slate-600 dark:text-slate-300">
-              <li><b>Email:</b> SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM</li>
-              <li><b>WhatsApp Cloud API:</b> WHATSAPP_TOKEN, WHATSAPP_PHONE_NUMBER_ID (otherwise manual wa.me send)</li>
-              <li><b>Security:</b> SESSION_SECRET</li>
-            </ul>
-          </div>
         </div>
-      </div>
+      )}
+
+      {tab === "integrations" && (
+        <div className="card max-w-3xl p-6 text-sm">
+          <h3 className="mb-2 flex items-center gap-2 text-lg font-bold"><PlugZap className="text-[var(--p1)]" /> Integrations (environment variables)</h3>
+          <ul className="list-disc space-y-1 pl-5 text-slate-600 dark:text-slate-300">
+            <li><b>Email:</b> SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM</li>
+            <li><b>WhatsApp Cloud API:</b> WHATSAPP_TOKEN, WHATSAPP_PHONE_NUMBER_ID (otherwise manual wa.me send)</li>
+            <li><b>Security:</b> SESSION_SECRET</li>
+          </ul>
+        </div>
+      )}
     </div>
   );
 }
