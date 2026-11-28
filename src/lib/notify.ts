@@ -27,6 +27,10 @@ export type ClinicInfo = {
   address: string;
   hours: string;
   gstin?: string;
+  /** Prefix for generated patient IDs. Empty = short form of the clinic name. */
+  idPrefix?: string;
+  /** Google Maps link (share link, place URL or embed code) shown on the website. */
+  mapUrl?: string;
 };
 
 export const DEFAULT_CLINIC: ClinicInfo = {
@@ -52,6 +56,8 @@ export const DEFAULT_CLINIC: ClinicInfo = {
   address: "Shree Arihant Dental Clinic, Main Road, Indore, Madhya Pradesh",
   hours: "Mon – Sat: 10:00 AM – 2:00 PM, 5:00 PM – 9:00 PM | Sun: By appointment",
   gstin: "",
+  idPrefix: "",
+  mapUrl: "",
 };
 
 export function emailConfigured() {

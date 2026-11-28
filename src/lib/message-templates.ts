@@ -1,4 +1,5 @@
 import type { ClinicInfo } from "@/lib/notify";
+import { mapLink } from "@/lib/clinic-id";
 
 export type AppointmentMessageData = {
   patientName: string;
@@ -298,6 +299,7 @@ export const REGISTRATION_PLACEHOLDERS: { key: string; label: string }[] = [
   { key: "clinic_address", label: "Clinic address" },
   { key: "clinic_hours", label: "Working hours" },
   { key: "clinic_email", label: "Clinic email" },
+  { key: "map_link", label: "Google Maps location link" },
 ];
 
 export const TEMPLATE_PLACEHOLDERS: { key: string; label: string }[] = [
@@ -319,6 +321,7 @@ export const TEMPLATE_PLACEHOLDERS: { key: string; label: string }[] = [
   { key: "clinic_name", label: "Clinic name" },
   { key: "clinic_phone", label: "Clinic phone" },
   { key: "clinic_address", label: "Clinic address" },
+  { key: "map_link", label: "Google Maps location link" },
   { key: "feedback_link", label: "Feedback / review link" },
 ];
 
@@ -465,6 +468,8 @@ function smartValues(a: AppointmentMessageData, clinic: ClinicInfo, statusOverri
     clinic_address: clinic.address,
     clinic_phone: clinic.phone,
     clinic_email: clinic.email,
+    clinic_hours: clinic.hours,
+    map_link: mapLink(clinic),
     feedback_link: clinic.feedbackUrl || "",
   };
 }
@@ -537,6 +542,7 @@ export function patientRegistrationText(p: PatientMessageData, clinic: ClinicInf
     clinic_address: clinic.address,
     clinic_hours: clinic.hours,
     clinic_email: clinic.email,
+    map_link: mapLink(clinic),
   });
 }
 

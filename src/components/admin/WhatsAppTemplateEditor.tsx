@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
+import { patientIdPrefix } from "@/lib/clinic-id";
 import { RotateCcw, Smile, Eye } from "lucide-react";
 import type { ClinicInfo } from "@/lib/notify";
 import {
@@ -63,7 +64,7 @@ export function WhatsAppTemplateEditor({
 
   const preview = useMemo(() => {
     if (kind === "patientRegistrationMessage") {
-      return patientRegistrationText(SAMPLE_PATIENT, { ...clinic, [kind]: value }, typeof window === "undefined" ? "" : window.location.origin);
+      return patientRegistrationText({ ...SAMPLE_PATIENT, patientCode: `${patientIdPrefix(clinic)}-2611-K9Q2` }, { ...clinic, [kind]: value }, typeof window === "undefined" ? "" : window.location.origin);
     }
     const today = new Date();
     const tomorrow = new Date(today.getTime() + 86_400_000);

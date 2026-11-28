@@ -2,11 +2,12 @@ import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { eq } from "drizzle-orm";
-import { Sparkles, ShieldCheck, HeartPulse, Star, Award, Clock3, Smile, Stethoscope, CalendarCheck, Phone, MessageCircle } from "lucide-react";
+import { Sparkles, ShieldCheck, HeartPulse, Star, Award, Clock3, Smile, Stethoscope, CalendarCheck, Phone, MessageCircle, MapPin, Navigation } from "lucide-react";
 import { db } from "@/db";
 import { treatments } from "@/db/schema";
 import { getAllSettings, isWebsiteEnabled } from "@/lib/settings";
 import { formatINR } from "@/lib/utils";
+import { mapEmbedUrl, mapLink } from "@/lib/clinic-id";
 import { Navbar } from "@/components/site/Navbar";
 import { Footer } from "@/components/site/Footer";
 import { BookingForm } from "@/components/site/BookingForm";
@@ -26,6 +27,9 @@ export default async function HomePage() {
     { title: "Appointments that fit", text: "Request a convenient slot online and our clinic team will confirm it." },
     { title: "Care centred on you", text: "Your dentist considers your concerns, health history and treatment goals." },
   ];
+
+  const embedUrl = mapEmbedUrl(clinic);
+  const directionsUrl = mapLink(clinic);
 
   return (
     <div className="min-h-screen" data-site-design={clinic.websiteDesign}>
@@ -204,6 +208,36 @@ export default async function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* LOCATION */}
+      {embedUrl && (
+        <section id="location" className="mx-auto max-w-7xl px-4 pb-4 sm:px-6">
+          <div className="text-center">
+            <p className="grad-text text-sm font-bold uppercase tracking-widest">Find Us</p>
+            <h2 className="mt-2 text-3xl font-black text-slate-900 sm:text-4xl dark:text-white">Visit {clinic.name}</h2>
+          </div>
+          <div className="card mt-10 grid overflow-hidden lg:grid-cols-3">
+            <div className="space-y-4 p-6 text-sm sm:p-8">
+              <p className="flex gap-3 font-semibold text-slate-700 dark:text-slate-200"><MapPin size={18} className="mt-0.5 shrink-0 text-[var(--p1)]" /> {clinic.address}</p>
+              <p className="flex gap-3 text-slate-600 dark:text-slate-300"><Clock3 size={18} className="mt-0.5 shrink-0 text-[var(--p1)]" /> {clinic.hours}</p>
+              <p className="flex gap-3 text-slate-600 dark:text-slate-300"><Phone size={18} className="mt-0.5 shrink-0 text-[var(--p1)]" /> <a href={`tel:${clinic.phone}`} className="hover:underline">{clinic.phone}</a></p>
+              {directionsUrl && (
+                <a href={directionsUrl} target="_blank" rel="noreferrer" className="btn-primary mt-2 inline-flex">
+                  <Navigation size={16} /> Get Directions
+                </a>
+              )}
+            </div>
+            <iframe
+              title={`Map showing ${clinic.name}`}
+              src={embedUrl}
+              className="h-80 w-full border-0 lg:col-span-2 lg:h-full lg:min-h-[340px]"
+              loading="lazy"
+              referrerPolicy="no-referrer-when-downgrade"
+              allowFullScreen
+            />
+          </div>
+        </section>
+      )}
 
       <Footer clinic={clinic} />
     </div>

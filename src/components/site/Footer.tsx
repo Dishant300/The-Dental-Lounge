@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
-import { MapPin, Phone, Mail, Clock } from "lucide-react";
+import { MapPin, Phone, Mail, Clock, Navigation } from "lucide-react";
+import { mapLink } from "@/lib/clinic-id";
 import type { ClinicInfo } from "@/lib/notify";
 import { PWAInstallButton } from "@/components/PWAInstallButton";
 
@@ -29,6 +30,9 @@ export function Footer({ clinic }: { clinic: ClinicInfo }) {
           <p className="flex gap-2"><Phone size={18} className="shrink-0" /> <a href={`tel:${clinic.phone}`}>{clinic.phone}</a></p>
           <p className="flex gap-2"><Mail size={18} className="shrink-0" /> <a href={`mailto:${clinic.email}`}>{clinic.email}</a></p>
           <p className="flex gap-2"><Clock size={18} className="shrink-0" /> {clinic.hours}</p>
+          {mapLink(clinic) && (
+            <a href={mapLink(clinic)} target="_blank" rel="noreferrer" className="flex gap-2 font-semibold hover:underline"><Navigation size={18} className="shrink-0" /> Get Directions on Google Maps</a>
+          )}
         </div>
         <div className="space-y-3 text-sm">
           <p className="text-lg font-bold">Quick Links</p>
