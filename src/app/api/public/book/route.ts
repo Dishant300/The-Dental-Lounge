@@ -2,7 +2,7 @@ import { and, eq, or } from "drizzle-orm";
 import { db } from "@/db";
 import { appointments, notifications, patients, treatments } from "@/db/schema";
 import { handleError } from "@/lib/auth";
-import { genCode } from "@/lib/utils";
+import { genPatientCode } from "@/lib/clinic-id";
 import { ensureSeed } from "@/lib/seed";
 import { getAllSettings, isWebsiteEnabled } from "@/lib/settings";
 import { sendWhatsApp } from "@/lib/notify";
@@ -40,7 +40,7 @@ export async function POST(req: Request) {
       const [first, ...rest] = name.split(" ");
       [patient] = await db
         .insert(patients)
-        .values({ patientCode: genCode("PT"), firstName: first, lastName: rest.join(" ") || null, phone, email, source: "online" })
+        .values({ patientCode: genPatientCode(clinic), firstName: first, lastName: rest.join(" ") || null, phone, email, source: "online" })
         .returning();
     }
 

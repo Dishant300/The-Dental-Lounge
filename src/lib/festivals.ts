@@ -1,5 +1,6 @@
 import type { ClinicInfo } from "@/lib/notify";
 import { renderClinicMessage } from "@/lib/message-templates";
+import { mapLink } from "@/lib/clinic-id";
 
 export type FestivalMotif =
   | "diyas"
@@ -496,6 +497,8 @@ export function renderCampaignMessage(
     doctor_degree: clinic.doctorDegree || "",
     clinic_phone: clinic.phone,
     clinic_address: clinic.address,
+    clinic_hours: clinic.hours,
+    map_link: mapLink(clinic),
     offer: opts.offer || "",
     booking_link: opts.bookingLink || "",
     feedback_link: clinic.feedbackUrl || "",

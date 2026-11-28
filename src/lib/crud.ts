@@ -7,6 +7,8 @@ import { HttpError } from "@/lib/auth";
 import { RESOURCES, type ResourceDef, type Row } from "@/lib/resources";
 import { resolveDateRange } from "@/lib/utils";
 import { syncFollowUpAppointment } from "@/lib/follow-up";
+import { getAllSettings } from "@/lib/settings";
+import { genPatientCode } from "@/lib/clinic-id";
 
 export function getResource(name: string): ResourceDef {
   const def = RESOURCES[name];
@@ -140,8 +142,17 @@ export async function getOne(name: string, id: number) {
   return strip(def, [row as Row])[0];
 }
 
+/** New patients get an ID that starts with the clinic's prefix from Settings. */
+async function assignPatientCodes(name: string, inputs: Row[]) {
+  if (name !== "patients" || inputs.every((r) => r.patientCode)) return;
+  const { clinic } = await getAllSettings();
+  for (const r of inputs) if (!r.patientCode) r.patientCode = genPatientCode(clinic);
+}
+
 export async function createResource(name: string, input: Row) {
   const def = getResource(name);
+  input = { ...input };
+  await assignPatientCodes(name, [input]);
   const row = coerceRow(def, input, "create");
   const created = (await db.insert(def.table as any).values(row).returning()) as unknown as Row[];
   return strip(def, created)[0];
@@ -167,6 +178,8 @@ export async function deleteResource(name: string, id: number) {
 export async function bulkCreate(name: string, inputs: Row[]) {
   const def = getResource(name);
   const results = { inserted: 0, failed: 0, errors: [] as string[] };
+  inputs = inputs.map((r) => ({ ...r }));
+  await assignPatientCodes(name, inputs);
   for (let i = 0; i < inputs.length; i++) {
     try {
       const row = coerceRow(def, inputs[i], "create");

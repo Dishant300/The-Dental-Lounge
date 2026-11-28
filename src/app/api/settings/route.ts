@@ -1,9 +1,11 @@
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
-import { settings } from "@/db/schema";
+import { campaigns, settings } from "@/db/schema";
 import { handleError, requirePermission } from "@/lib/auth";
 import { getAllSettings } from "@/lib/settings";
-import { emailConfigured, whatsappApiConfigured } from "@/lib/notify";
+import { emailConfigured, whatsappApiConfigured, type ClinicInfo } from "@/lib/notify";
+import { applyPairs, syncClinicText } from "@/lib/clinic-sync";
+import { sanitizeIdPrefix } from "@/lib/clinic-id";
 
 export const dynamic = "force-dynamic";
 
@@ -29,9 +31,31 @@ export async function PUT(req: Request) {
       if (existing) await db.update(settings).set({ value, updatedAt: new Date() }).where(eq(settings.key, key));
       else await db.insert(settings).values({ key, value });
     };
-    for (const key of ["clinic", "theme"]) {
-      if (body[key] && typeof body[key] === "object") await upsert(key, body[key] as object);
+    if (body.clinic && typeof body.clinic === "object") {
+      const { clinic: prev } = await getAllSettings();
+      const incoming = { ...prev, ...(body.clinic as Partial<ClinicInfo>) } as ClinicInfo;
+      incoming.idPrefix = sanitizeIdPrefix(incoming.idPrefix);
+      incoming.mapUrl = String(incoming.mapUrl ?? "").trim();
+      // Keep custom messages in step with the new clinic name, doctor and location details.
+      const { clinic, pairs } = syncClinicText(prev, incoming);
+      await upsert("clinic", clinic);
+      if (pairs.length) {
+        const rows = await db.select().from(campaigns);
+        const fields = ["whatsappMessage", "titleEn", "titleHi", "subtitleEn", "subtitleHi", "messageEn", "messageHi"] as const;
+        for (const row of rows) {
+          const patch: Record<string, string> = {};
+          for (const f of fields) {
+            const v = row[f];
+            if (typeof v === "string" && v) {
+              const updated = applyPairs(v, pairs);
+              if (updated !== v) patch[f] = updated;
+            }
+          }
+          if (Object.keys(patch).length) await db.update(campaigns).set(patch).where(eq(campaigns.id, row.id));
+        }
+      }
     }
+    if (body.theme && typeof body.theme === "object") await upsert("theme", body.theme as object);
     for (const [key, label] of [["logo", "Clinic logo"], ["doctorPhoto", "Doctor photo"]] as const) {
       if (body[key] === null) await db.delete(settings).where(eq(settings.key, key));
       else if (typeof body[key] === "string") {

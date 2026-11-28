@@ -12,6 +12,7 @@ const links = [
   { href: "/#why", label: "Why Us" },
   { href: "/#testimonials", label: "Patient Care" },
   { href: "/education", label: "Patient Education" },
+  { href: "/#location", label: "Location" },
   { href: "/#contact", label: "Contact" },
 ];
 

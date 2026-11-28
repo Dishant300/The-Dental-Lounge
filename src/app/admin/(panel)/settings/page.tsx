@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Save, Palette, Building2, Moon, Sun, ImageUp, Trash2, Stethoscope, MessageCircle, PlugZap, UserPlus, CalendarCheck, BellRing, Star, type LucideIcon } from "lucide-react";
+import { Save, Palette, Building2, Moon, Sun, ImageUp, Trash2, Stethoscope, MessageCircle, PlugZap, UserPlus, CalendarCheck, BellRing, Star, IdCard, MapPin, Wand2, ExternalLink, type LucideIcon } from "lucide-react";
 import { api, useAdmin } from "@/components/admin/context";
 import { PageHeader } from "@/components/admin/ui";
 import { GradientPicker } from "@/components/ThemeSwitcher";
@@ -9,6 +9,7 @@ import { useTheme } from "@/components/ThemeProvider";
 import type { ClinicInfo } from "@/lib/notify";
 import { WhatsAppTemplateEditor } from "@/components/admin/WhatsAppTemplateEditor";
 import type { TemplateKind } from "@/lib/message-templates";
+import { clinicShortCode, mapEmbedUrl, mapLink, patientIdPrefix, sanitizeIdPrefix } from "@/lib/clinic-id";
 
 const TABS: { id: string; label: string; icon: LucideIcon }[] = [
   { id: "clinic", label: "Clinic Profile", icon: Building2 },
@@ -119,8 +120,8 @@ export default function SettingsPage() {
     setBusy(true);
     try {
       const updated = await api<{ clinic?: ClinicInfo }>("/api/settings", { method: "PUT", json: part === "clinic" ? { clinic } : { theme: { gradient, mode } } });
-      if (part === "clinic" && updated?.clinic) setAdminClinic(updated.clinic);
-      toast(part === "clinic" ? "Clinic details saved" : "Default theme saved for website & panel");
+      if (part === "clinic" && updated?.clinic) { setAdminClinic(updated.clinic); setClinic(updated.clinic); }
+      toast(part === "clinic" ? "Clinic details saved — messages, website and campaigns updated" : "Default theme saved for website & panel");
     } catch (e) { toast((e as Error).message, "err"); } finally { setBusy(false); }
   }
 
@@ -189,9 +190,54 @@ export default function SettingsPage() {
               {field("gstin", "GSTIN (optional)")}
               {field("address", "Address", true)}
               {field("hours", "Working Hours", true)}
+              <div className="sm:col-span-2 rounded-2xl border border-slate-200 p-4 dark:border-slate-700">
+                <label className="label flex items-center gap-2"><IdCard size={16} className="text-[var(--p1)]" /> Patient ID Prefix</label>
+                <div className="flex flex-wrap gap-2">
+                  <input
+                    className="input max-w-[220px] font-mono uppercase"
+                    disabled={!editable}
+                    placeholder={clinicShortCode(clinic.name)}
+                    value={clinic.idPrefix ?? ""}
+                    onChange={(e) => setClinic({ ...clinic, idPrefix: sanitizeIdPrefix(e.target.value) })}
+                  />
+                  {editable && (
+                    <button type="button" className="btn-ghost" onClick={() => setClinic({ ...clinic, idPrefix: clinicShortCode(clinic.name) })}>
+                      <Wand2 size={16} /> Generate from Clinic Name
+                    </button>
+                  )}
+                </div>
+                <p className="mt-2 text-xs text-slate-500">
+                  New patient IDs look like <span className="font-mono font-bold">{patientIdPrefix(clinic)}-2611-K9Q2</span>.
+                  {" "}Leave empty to always use the short form of the clinic name ({clinicShortCode(clinic.name)}). Existing patient IDs are not changed.
+                </p>
+              </div>
+              <div className="sm:col-span-2 rounded-2xl border border-slate-200 p-4 dark:border-slate-700">
+                <label className="label flex items-center gap-2"><MapPin size={16} className="text-[var(--p1)]" /> Google Maps Location Link</label>
+                <input
+                  className="input"
+                  disabled={!editable}
+                  placeholder="Paste a Google Maps share link, place URL or the embed code"
+                  value={clinic.mapUrl ?? ""}
+                  onChange={(e) => setClinic({ ...clinic, mapUrl: e.target.value })}
+                />
+                <p className="mt-2 text-xs text-slate-500">
+                  In Google Maps, open your clinic → Share → copy the link (or &quot;Embed a map&quot; → copy HTML for an exact pin). Shown on the front website and available as {"{{map_link}}"} in messages. If empty, the map uses the clinic address.
+                </p>
+                {mapEmbedUrl(clinic) && (
+                  <div className="mt-3 overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700">
+                    <iframe title="Clinic location preview" src={mapEmbedUrl(clinic)} className="h-48 w-full" loading="lazy" referrerPolicy="no-referrer-when-downgrade" />
+                  </div>
+                )}
+                {mapLink(clinic) && (
+                  <a href={mapLink(clinic)} target="_blank" rel="noreferrer" className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-[var(--p1)] hover:underline">
+                    <ExternalLink size={12} /> Test the directions link
+                  </a>
+                )}
+              </div>
               {choice("websiteMode", "Client Product", [["website-panel", "Website + Backend Panel"], ["panel-only", "Only Backend Panel"]])}
               {choice("websiteDesign", "Front Website Design", [["vibrant", "Vibrant Gradient"], ["serene", "Serene & Clinical"], ["editorial", "Editorial / Premium"]])}
             </div>
+            <p className="mt-4 text-xs text-slate-500">Changing the clinic name, doctor name, address, phone or other contact details also updates them inside your custom WhatsApp templates, doctor bio, tagline and saved campaign messages.</p>
             {saveButton("Save Clinic Details")}
           </div>
           <div className="card h-fit p-6">

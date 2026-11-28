@@ -84,6 +84,7 @@ const PLACEHOLDERS = [
   ["{{doctor_degree}}", "+ Degree"],
   ["{{clinic_phone}}", "+ Phone"],
   ["{{clinic_address}}", "+ Address"],
+  ["{{map_link}}", "+ Map Link"],
   ["{{booking_link}}", "+ Booking Link"],
 ] as const;
 
