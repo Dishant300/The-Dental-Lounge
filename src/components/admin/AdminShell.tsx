@@ -7,7 +7,7 @@ import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "re
 import {
   LayoutDashboard, Users, CalendarDays, Stethoscope, ClipboardList, Receipt, Calculator, FileSignature, Boxes, TrendingDown,
   Send, FileBarChart, BarChart3, UserCog, ShieldCheck, Settings, LogOut, Bell, Menu, Globe, X, Pill, CalendarCheck2, Banknote,
-  ChevronDown, ChevronsLeft, ChevronsRight, Search, GraduationCap, Megaphone, type LucideIcon,
+  ChevronDown, ChevronsLeft, ChevronsRight, Search, GraduationCap, Megaphone, CopyPlus, type LucideIcon,
 } from "lucide-react";
 import { ThemeSwitcher } from "@/components/ThemeSwitcher";
 import { APP_VERSION } from "@/lib/version";
@@ -71,6 +71,7 @@ const GROUPS: { id: string; label: string; items: Item[] }[] = [
       { href: "/admin/users", label: "Users", icon: UserCog, module: "users" },
       { href: "/admin/roles", label: "Roles & Access", icon: ShieldCheck, module: "roles" },
       { href: "/admin/settings", label: "Settings", icon: Settings, module: "settings" },
+      { href: "/admin/clone", label: "Clone Project", icon: CopyPlus, module: "superadmin" },
     ],
   },
 ];
@@ -182,7 +183,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
 
   const isActive = (href: string) => (href === "/admin" ? pathname === "/admin" : pathname.startsWith(href));
   const q = query.trim().toLowerCase();
-  const groups = GROUPS.map((g) => ({ ...g, items: g.items.filter((n) => can(n.module) && (!q || n.label.toLowerCase().includes(q))) })).filter((g) => g.items.length);
+  const groups = GROUPS.map((g) => ({ ...g, items: g.items.filter((n) => (n.module === "superadmin" ? user.isSuperAdmin : can(n.module)) && (!q || n.label.toLowerCase().includes(q))) })).filter((g) => g.items.length);
 
   const renderSidebar = (isMini: boolean, mobile: boolean) => (
     <aside
