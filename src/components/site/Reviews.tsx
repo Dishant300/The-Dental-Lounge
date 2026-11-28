@@ -17,6 +17,8 @@ export type PublicTestimonial = {
 type ReviewCard = { key: string; author: string; authorUrl?: string; authorPhoto?: string; rating: number; text: string; when: string };
 
 const MIN_RATING = 4;
+/** How many Google reviews are showcased on the homepage. */
+const TOP_REVIEWS = 5;
 
 function relativeDate(iso: string) {
   const d = new Date(`${iso}T00:00:00`);
@@ -83,11 +85,16 @@ export function Reviews({ clinicName, google, testimonials, reviewUrl }: { clini
   const googleCards: ReviewCard[] = [
     ...googleImported
       .filter((t) => t.quote?.trim())
-      .map((t) => ({ key: `t-${t.id}`, author: t.patientName, authorUrl: t.link ?? undefined, rating: t.rating, text: t.quote!.trim(), when: t.reviewDate ? relativeDate(t.reviewDate) : "" })),
+      .map((t) => ({ key: `t-${t.id}`, author: t.patientName, authorUrl: t.link ?? undefined, rating: t.rating, text: t.quote!.trim(), when: t.reviewDate ? relativeDate(t.reviewDate) : ""})),
     ...(google?.reviews ?? [])
       .filter((r) => r.rating >= MIN_RATING && !importedNames.has(r.author.trim().toLowerCase()))
-      .map((r, i) => ({ key: `g-${i}`, author: r.author, authorUrl: r.authorUrl, authorPhoto: r.authorPhoto, rating: r.rating, text: r.text, when: r.relativeTime })),
-  ];
+      .map((r, i) => ({ key: `g-${i}`, author: r.author, authorUrl: r.authorUrl, authorPhoto: r.authorPhoto, rating: r.rating, text: r.text, when: r.relativeTime})),
+  ]
+    // Top reviews: highest rating first; ties keep the admin-curated order (newest first by default).
+    .map((c, i) => ({ c, i }))
+    .sort((a, b) => b.c.rating - a.c.rating || a.i - b.i)
+    .map(({ c }) => c)
+    .slice(0, TOP_REVIEWS);
   const hasGoogle = Boolean(googleCards.length || google?.rating);
   if (!hasGoogle && !testimonials.length && !reviewUrl) return null;
 
