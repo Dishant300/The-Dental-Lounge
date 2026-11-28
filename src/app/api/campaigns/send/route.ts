@@ -91,7 +91,7 @@ export async function POST(req: Request) {
         offer: String(b.offer ?? ""),
         bookingLink,
       });
-      const shareLink = `https://wa.me/?text=${encodeURIComponent(common)}`;
+      const shareLink = `https://api.whatsapp.com/send?text=${encodeURIComponent(common)}`;
       const subject = b.campaignName ? `Broadcast: ${String(b.campaignName)}` : "WhatsApp Broadcast";
       const cloudApi = whatsappApiConfigured();
       const results = [];

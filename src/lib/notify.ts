@@ -92,7 +92,8 @@ export function normalizePhone(phone: string) {
 }
 
 export function whatsappLink(phone: string, message: string) {
-  return `https://wa.me/${normalizePhone(phone)}?text=${encodeURIComponent(message)}`;
+  // Use api.whatsapp.com directly: the wa.me redirect corrupts emoji (shows them as "�").
+  return `https://api.whatsapp.com/send?phone=${normalizePhone(phone)}&text=${encodeURIComponent(message)}`;
 }
 
 export async function sendWhatsApp(phone: string, message: string, imageUrl?: string) {
