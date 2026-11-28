@@ -62,6 +62,7 @@ async function seed() {
     await seedV2();
     await seedV3();
     await seedV4();
+    await seedV5();
     return;
   }
 
@@ -132,6 +133,7 @@ async function seed() {
   await seedV2();
   await seedV3();
   await seedV4();
+  await seedV5();
 }
 
 /** Starter data for medicines, treatment mapping, interaction rules and staff. Sample content – the clinic must review it. */
@@ -297,4 +299,19 @@ async function seedV4() {
     }
   }
   await db.insert(settings).values({ key: "seeded_v4", value: { at: new Date().toISOString() } }).onConflictDoNothing();
+}
+
+/** Pre-fills this clinic's Google review link once (cloned projects bring their own clinic profile). */
+const CLINIC_GOOGLE_REVIEW_URL = "https://g.page/r/CT6FUKIKvDPfEAE/review";
+async function seedV5() {
+  const [done] = await db.select().from(settings).where(eq(settings.key, "seeded_v5"));
+  if (done) return;
+  if (!process.env.CLINIC_PROFILE) {
+    const [row] = await db.select().from(settings).where(eq(settings.key, "clinic"));
+    const clinic = (row?.value ?? {}) as Record<string, unknown>;
+    if (row && !String(clinic.feedbackUrl ?? "").trim()) {
+      await db.update(settings).set({ value: { ...clinic, feedbackUrl: CLINIC_GOOGLE_REVIEW_URL }, updatedAt: new Date() }).where(eq(settings.key, "clinic"));
+    }
+  }
+  await db.insert(settings).values({ key: "seeded_v5", value: { at: new Date().toISOString() } }).onConflictDoNothing();
 }

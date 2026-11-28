@@ -113,6 +113,20 @@ export const educationVideos = pgTable("education_videos", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
+export const testimonials = pgTable("testimonials", {
+  id: serial("id").primaryKey(),
+  patientName: text("patient_name").notNull(),
+  treatment: text("treatment"),
+  rating: integer("rating").default(5).notNull(),
+  quote: text("quote"),
+  link: text("link"),
+  youtubeId: text("youtube_id"),
+  source: text("source").default("Google"),
+  isActive: boolean("is_active").default(true).notNull(),
+  sortOrder: integer("sort_order").default(0).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
 export type InvoiceItem = { description: string; qty: number; rate: number; amount: number };
 
 export const invoices = pgTable("invoices", {

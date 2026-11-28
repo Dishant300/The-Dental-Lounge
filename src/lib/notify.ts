@@ -31,6 +31,8 @@ export type ClinicInfo = {
   idPrefix?: string;
   /** Google Maps link (share link, place URL or embed code) shown on the website. */
   mapUrl?: string;
+  /** Google Place ID used to load live Google reviews (optional — found by name + address when empty). */
+  googlePlaceId?: string;
 };
 
 export const DEFAULT_CLINIC: ClinicInfo = {
@@ -58,6 +60,7 @@ export const DEFAULT_CLINIC: ClinicInfo = {
   gstin: "",
   idPrefix: "",
   mapUrl: "",
+  googlePlaceId: "",
 };
 
 export function emailConfigured() {
