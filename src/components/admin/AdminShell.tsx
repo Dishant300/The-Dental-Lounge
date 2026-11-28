@@ -197,7 +197,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
       <div className={`grad relative m-2.5 flex items-center gap-3 overflow-hidden rounded-[1.6rem] text-white shadow-lg ${isMini ? "justify-center px-2 py-3" : "px-4 py-4"}`}>
         <span className="pointer-events-none absolute -right-6 -top-8 h-24 w-24 rounded-full bg-white/15 animate-blob" />
         <span className="pointer-events-none absolute -bottom-10 left-6 h-20 w-20 rounded-full bg-white/10" />
-        <Image unoptimized src="/api/logo" alt="logo" width={44} height={44} className="relative h-11 w-11 shrink-0 rounded-full bg-white object-cover p-0.5 shadow-md ring-2 ring-white/40 transition-transform duration-500 hover:rotate-[360deg]" />
+        <Image unoptimized src="/api/logo" alt="logo" width={44} height={44} className="relative h-11 w-11 shrink-0 rounded-xl bg-white object-contain p-0.5 shadow-md ring-2 ring-white/40 transition-transform duration-500 hover:rotate-[360deg]" />
         {!isMini && (
           <div className="relative min-w-0 leading-tight">
             <p className="truncate font-extrabold">{clinic.name}</p>

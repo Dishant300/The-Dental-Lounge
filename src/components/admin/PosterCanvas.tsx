@@ -344,7 +344,12 @@ export function PosterCanvas({
       ctx.beginPath();
       ctx.arc(logoX + logoSize / 2, topY + logoSize / 2, logoSize / 2, 0, Math.PI * 2);
       ctx.clip();
-      ctx.drawImage(logoImg, logoX, topY, logoSize, logoSize);
+      // Fit the whole logo inside the circle (contain), preserving its aspect ratio.
+      const box = logoSize * 0.74;
+      const ratio = Math.min(box / logoImg.naturalWidth, box / logoImg.naturalHeight) || 1;
+      const dw = logoImg.naturalWidth * ratio;
+      const dh = logoImg.naturalHeight * ratio;
+      ctx.drawImage(logoImg, logoX + (logoSize - dw) / 2, topY + (logoSize - dh) / 2, dw, dh);
       ctx.restore();
     }
 
