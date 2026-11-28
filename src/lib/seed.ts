@@ -30,6 +30,18 @@ export function ensureSeed() {
   return g.__sadcSeed;
 }
 
+/** Clinic details passed to a cloned project (set by the Super Admin "Clone Project" tool). */
+function cloneClinicProfile(): Record<string, string> {
+  try {
+    const raw = process.env.CLINIC_PROFILE;
+    const v = raw ? JSON.parse(raw) : null;
+    return v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, string>) : {};
+  } catch {
+    return {};
+  }
+}
+const isFreshClone = () => process.env.CLONE_FRESH_INSTALL === "1";
+
 const all = Object.fromEntries(MODULES.map((m) => [m, [...ACTIONS]]));
 
 async function seed() {
@@ -54,7 +66,7 @@ async function seed() {
   }
 
   await db.insert(settings).values([
-    { key: "clinic", value: DEFAULT_CLINIC },
+    { key: "clinic", value: { ...DEFAULT_CLINIC, ...cloneClinicProfile() } },
     { key: "theme", value: DEFAULT_THEME },
   ]).onConflictDoNothing();
 
@@ -65,7 +77,8 @@ async function seed() {
 
   const dentistRole = roleRows.find((r) => r.name === "Dentist")!;
   const recRole = roleRows.find((r) => r.name === "Receptionist")!;
-  await db.insert(users).values([
+  // A cloned project for a new client starts with only the Super Admin login.
+  if (!isFreshClone()) await db.insert(users).values([
     { name: "Dr. Shreni Jain Namdev", email: "dr.shreni@shreearihantdental.in", passwordHash: hashPassword("Shreni@123"), roleId: dentistRole.id, phone: "9876543210" },
     { name: "Front Desk", email: "reception@shreearihantdental.in", passwordHash: hashPassword("Reception@123"), roleId: recRole.id },
   ]);
