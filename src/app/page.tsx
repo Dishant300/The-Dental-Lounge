@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, gte, sql } from "drizzle-orm";
 import { Sparkles, ShieldCheck, HeartPulse, Star, Award, Clock3, Smile, Stethoscope, CalendarCheck, Phone, MessageCircle, MapPin, Navigation } from "lucide-react";
 import { db } from "@/db";
 import { testimonials, treatments } from "@/db/schema";
@@ -34,10 +34,12 @@ export default async function HomePage() {
         link: testimonials.link,
         youtubeId: testimonials.youtubeId,
         source: testimonials.source,
+        reviewDate: testimonials.reviewDate,
       })
       .from(testimonials)
-      .where(eq(testimonials.isActive, true))
-      .orderBy(asc(testimonials.sortOrder), desc(testimonials.createdAt))
+      // Only 4★ and 5★ reviews are showcased on the public website.
+      .where(and(eq(testimonials.isActive, true), gte(testimonials.rating, 4)))
+      .orderBy(asc(testimonials.sortOrder), sql`${testimonials.reviewDate} desc nulls last`, desc(testimonials.createdAt))
       .limit(24)
       .catch((e) => {
         console.error("Testimonials query failed", e);

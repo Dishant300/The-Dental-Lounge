@@ -200,6 +200,7 @@ export const RESOURCES: Record<string, ResourceDef> = {
           row.youtubeId = null;
         }
       }
+      if (row.reviewDate !== undefined && !String(row.reviewDate ?? "").trim()) row.reviewDate = null;
       if (mode === "create" && !row.link && !String(row.quote ?? "").trim()) throw new HttpError(400, "Add a testimonial link or the patient's words");
       return row;
     },

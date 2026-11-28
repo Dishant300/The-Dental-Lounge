@@ -122,6 +122,7 @@ export const testimonials = pgTable("testimonials", {
   link: text("link"),
   youtubeId: text("youtube_id"),
   source: text("source").default("Google"),
+  reviewDate: date("review_date"),
   isActive: boolean("is_active").default(true).notNull(),
   sortOrder: integer("sort_order").default(0).notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
