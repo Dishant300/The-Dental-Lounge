@@ -1,7 +1,7 @@
 import nodemailer from "nodemailer";
 import { formatINR } from "@/lib/utils";
 import type { InvoiceItem } from "@/db/schema";
-import { DEFAULT_DOCTOR_MESSAGE, DEFAULT_FEEDBACK_MESSAGE, DEFAULT_PATIENT_MESSAGE, patientAppointmentText } from "@/lib/message-templates";
+import { DEFAULT_DOCTOR_MESSAGE, DEFAULT_FEEDBACK_MESSAGE, DEFAULT_PATIENT_MESSAGE, DEFAULT_REGISTRATION_MESSAGE, patientAppointmentText } from "@/lib/message-templates";
 
 export type ClinicInfo = {
   name: string;
@@ -12,6 +12,9 @@ export type ClinicInfo = {
   doctorBio: string;
   doctorSpecialties: string;
   doctorWhatsapp: string;
+  patientRegistrationMessage: string;
+  /** Open / send the welcome WhatsApp automatically when a patient is registered in the panel */
+  sendRegistrationMessage: boolean;
   patientAppointmentMessage: string;
   doctorAppointmentMessage: string;
   feedbackMessage: string;
@@ -35,6 +38,8 @@ export const DEFAULT_CLINIC: ClinicInfo = {
   doctorBio: "Dr. Shreni believes every patient deserves a comfortable, judgement-free dental experience. Care is personalised, clear and centred around your smile.",
   doctorSpecialties: "Painless Root Canal Specialist\nSmile Design & Cosmetic Dentistry\nDental Implants & Crowns\nKids-friendly Dentistry\nInvisible Aligners & Braces\nLaser Dentistry",
   doctorWhatsapp: "919876543210",
+  patientRegistrationMessage: DEFAULT_REGISTRATION_MESSAGE,
+  sendRegistrationMessage: true,
   patientAppointmentMessage: DEFAULT_PATIENT_MESSAGE,
   doctorAppointmentMessage: DEFAULT_DOCTOR_MESSAGE,
   feedbackMessage: DEFAULT_FEEDBACK_MESSAGE,

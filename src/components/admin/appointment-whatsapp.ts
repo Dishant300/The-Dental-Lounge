@@ -114,3 +114,39 @@ export async function sendAppointmentWhatsApp(
     notify((e as Error).message || "Could not prepare WhatsApp messages", "err");
   }
 }
+
+/** Reserve a tab synchronously from a click so the welcome WhatsApp isn't blocked as a pop-up. */
+export function reservePatientWhatsApp(phone: string | null | undefined): WhatsAppReservation {
+  if (typeof window === "undefined" || !phone?.trim()) return { patient: null, doctor: null };
+  return { patient: window.open("about:blank", "_blank"), doctor: null };
+}
+
+export async function sendPatientWelcomeWhatsApp(
+  patientId: number,
+  reservation: WhatsAppReservation,
+  notify: (message: string, kind?: "ok" | "err") => void,
+  openModal?: (state: WhatsAppDispatchModalState) => void,
+) {
+  try {
+    const { api } = await import("@/components/admin/context");
+    const response = await api<{ patient?: { name: string; patientCode: string | null }; results: WhatsAppTargetResult[] }>("/api/patients/whatsapp", {
+      method: "POST",
+      json: { patientId },
+    });
+    const result = deliverAppointmentWhatsApp(reservation, response.results);
+    if (openModal && result.items.some((i) => Boolean(i.link) || i.status === "skipped" || i.status === "failed")) {
+      const p = response.patient;
+      openModal({
+        title: "Patient Registered — Welcome WhatsApp",
+        subtitle: p ? `${p.name}${p.patientCode ? ` · ${p.patientCode}` : ""}` : undefined,
+        items: result.items,
+      });
+    }
+    if (result.sent) notify("Welcome WhatsApp sent automatically");
+    else if (result.opened) notify("Welcome WhatsApp opened — review and press Send");
+    else if (!result.blocked && result.items.every((i) => i.status === "skipped")) notify("No mobile number saved — welcome WhatsApp skipped", "err");
+  } catch (e) {
+    closeAppointmentWhatsApp(reservation);
+    notify((e as Error).message || "Could not prepare the welcome WhatsApp", "err");
+  }
+}
