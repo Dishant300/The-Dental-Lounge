@@ -50,8 +50,8 @@ export default function PatientProfile({ params }: { params: Promise<{ id: strin
         </div>
         <div className="grid gap-4 p-6 text-sm sm:grid-cols-2 lg:grid-cols-4">
           <p className="flex items-center gap-2"><Phone size={16} className="text-[var(--p1)]" /> {p.phone || "-"}</p>
-          <p className="flex items-center gap-2"><Mail size={16} className="text-[var(--p1)]" /> {p.email || "-"}</p>
-          <p className="flex items-center gap-2"><MapPin size={16} className="text-[var(--p1)]" /> {[p.address, p.city].filter(Boolean).join(", ") || "-"}</p>
+          <p className="flex min-w-0 items-center gap-2 break-all"><Mail size={16} className="text-[var(--p1)]" /> {p.email || "-"}</p>
+          <p className="flex min-w-0 items-center gap-2 break-words"><MapPin size={16} className="text-[var(--p1)]" /> {[p.address, p.city].filter(Boolean).join(", ") || "-"}</p>
           <p className="flex items-center gap-2"><Droplets size={16} className="text-[var(--p1)]" /> {String(p.bloodGroup ?? "-")}</p>
           {Boolean(p.allergies || p.medicalHistory) && (
             <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-amber-800 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200 sm:col-span-2 lg:col-span-4">

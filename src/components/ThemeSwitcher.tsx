@@ -52,7 +52,7 @@ export function ThemeSwitcher({ hidePaletteOnMobile = false }: { hidePaletteOnMo
     return () => document.removeEventListener("mousedown", h);
   }, []);
   return (
-    <div className="relative flex items-center gap-2" ref={ref}>
+    <div className="flex items-center gap-1.5 sm:relative sm:gap-2" ref={ref}>
       <button
         onClick={() => setOpen((o) => !o)}
         aria-label="Choose gradient theme"
@@ -62,7 +62,7 @@ export function ThemeSwitcher({ hidePaletteOnMobile = false }: { hidePaletteOnMo
       </button>
       <ModeToggle />
       {open && (
-        <div className="absolute right-0 top-12 z-50 w-[min(16rem,calc(100vw-2rem))] rounded-2xl border border-slate-200 bg-white p-3 shadow-2xl dark:border-slate-700 dark:bg-slate-900">
+        <div className="fixed inset-x-2 top-[4.25rem] z-50 rounded-2xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-12 sm:w-64 border border-slate-200 bg-white p-3 shadow-2xl dark:border-slate-700 dark:bg-slate-900">
           <p className="mb-2 text-xs font-bold uppercase tracking-wide text-slate-500">Gradient Theme</p>
           <GradientPicker compact />
         </div>

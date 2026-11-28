@@ -364,22 +364,23 @@ export function AdminShell({ children }: { children: ReactNode }) {
         </div>
       )}
       <div className={`flex min-w-0 flex-1 flex-col transition-[padding] duration-300 ease-out ${mini ? "lg:pl-[6.5rem]" : "lg:pl-[19.5rem]"}`}>
-        <header className="sticky top-0 z-40 flex items-center gap-3 border-b border-slate-200 bg-white/80 px-4 py-3 backdrop-blur dark:border-slate-800 dark:bg-slate-900/80 sm:px-6">
-          <button className="btn-ghost p-2 lg:hidden" onClick={() => setOpen(true)} aria-label="Open menu"><Menu size={18} /></button>
-          <div className="min-w-0">
-            <p className="flex items-center gap-1.5 truncate text-sm font-bold text-slate-900 dark:text-white">
-              {clinic.name} <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-black text-slate-500 dark:bg-slate-800 dark:text-slate-400">v{APP_VERSION}</span>
+        <header className="sticky top-0 z-40 flex items-center gap-2 border-b border-slate-200 bg-white/80 px-3 py-3 backdrop-blur dark:border-slate-800 dark:bg-slate-900/80 sm:gap-3 sm:px-6">
+          <button className="btn-ghost shrink-0 !p-2 lg:hidden" onClick={() => setOpen(true)} aria-label="Open menu"><Menu size={18} /></button>
+          <div className="min-w-0 flex-1">
+            <p className="flex min-w-0 items-center gap-1.5 text-sm font-bold text-slate-900 dark:text-white">
+              <span className="truncate">{clinic.name}</span>
+              <span className="hidden shrink-0 rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-black text-slate-500 dark:bg-slate-800 dark:text-slate-400 sm:inline">v{APP_VERSION}</span>
             </p>
             <p className="truncate text-xs text-slate-500">{clinic.doctor}</p>
           </div>
-          <div className="ml-auto flex items-center gap-2">
-            <div className="relative">
+          <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
+            <div className="sm:relative">
               <button onClick={() => setBell(!bell)} aria-label="Notifications" className="relative rounded-xl border border-slate-200 bg-white/70 p-2 text-slate-700 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-200">
                 <Bell size={18} />
                 {unread.length > 0 && <span className="absolute -right-1 -top-1 grid h-5 w-5 animate-pulse place-items-center rounded-full bg-rose-500 text-[10px] font-black text-white">{unread.length}</span>}
               </button>
               {bell && (
-                <div className="absolute right-0 top-12 z-50 w-[min(20rem,calc(100vw-2rem))] rounded-2xl border border-slate-200 bg-white p-3 shadow-2xl dark:border-slate-700 dark:bg-slate-900">
+                <div className="fixed inset-x-2 top-[4.25rem] z-50 rounded-2xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-12 sm:w-80 border border-slate-200 bg-white p-3 shadow-2xl dark:border-slate-700 dark:bg-slate-900">
                   <div className="mb-2 flex items-center justify-between">
                     <p className="text-xs font-bold uppercase tracking-wide text-slate-500">New Online Bookings</p>
                     {unread.length > 0 && <button className="text-xs font-bold text-[var(--p2)] dark:text-[var(--p1)]" onClick={() => markRead()}>Mark all read</button>}

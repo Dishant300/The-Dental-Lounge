@@ -45,7 +45,7 @@ function MarkTab() {
   return (
     <div>
       <PageHeader title="Mark Attendance" subtitle="Tap a status for each staff member. Changes save immediately.">
-        <input type="date" className="input !w-auto" aria-label="Attendance date" value={date} max={todayStr()} onChange={(e) => setDate(e.target.value)} />
+        <input type="date" className="input w-full sm:!w-auto" aria-label="Attendance date" value={date} max={todayStr()} onChange={(e) => setDate(e.target.value)} />
         {editable && <button className="btn-primary" onClick={markAllPresent}>Mark unmarked as present</button>}
       </PageHeader>
       <div className="mb-4 flex flex-wrap gap-2 text-xs font-bold">
@@ -68,9 +68,9 @@ function MarkTab() {
                   <button key={s.v} disabled={!editable} onClick={() => mark(p.id, { status: s.v })} className={`rounded-full px-3 py-1.5 text-xs font-bold transition disabled:opacity-60 ${m?.status === s.v ? `${s.c} text-white shadow` : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300"}`}>{s.l}</button>
                 ))}
               </div>
-              <div className="flex items-center gap-1 text-xs text-slate-500">
-                In <input type="time" className="input !w-auto !py-1 text-xs" aria-label="Check-in time" disabled={!editable} defaultValue={String(m?.checkIn ?? "")} key={`i${m?.id}${m?.checkIn}`} onBlur={(e) => e.target.value !== String(m?.checkIn ?? "") && mark(p.id, { checkIn: e.target.value })} />
-                Out <input type="time" className="input !w-auto !py-1 text-xs" aria-label="Check-out time" disabled={!editable} defaultValue={String(m?.checkOut ?? "")} key={`o${m?.id}${m?.checkOut}`} onBlur={(e) => e.target.value !== String(m?.checkOut ?? "") && mark(p.id, { checkOut: e.target.value })} />
+              <div className="flex w-full items-center gap-1 text-xs text-slate-500 sm:w-auto">
+                In <input type="time" className="input min-w-0 flex-1 !py-1 text-xs sm:!w-auto sm:flex-none" aria-label="Check-in time" disabled={!editable} defaultValue={String(m?.checkIn ?? "")} key={`i${m?.id}${m?.checkIn}`} onBlur={(e) => e.target.value !== String(m?.checkIn ?? "") && mark(p.id, { checkIn: e.target.value })} />
+                Out <input type="time" className="input min-w-0 flex-1 !py-1 text-xs sm:!w-auto sm:flex-none" aria-label="Check-out time" disabled={!editable} defaultValue={String(m?.checkOut ?? "")} key={`o${m?.id}${m?.checkOut}`} onBlur={(e) => e.target.value !== String(m?.checkOut ?? "") && mark(p.id, { checkOut: e.target.value })} />
               </div>
             </div>
           );

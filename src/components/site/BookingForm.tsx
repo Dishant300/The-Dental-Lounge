@@ -92,7 +92,7 @@ export function BookingForm({ whatsapp }: { whatsapp?: string }) {
         </div>
         <div>
           <label className="label">Preferred Time *</label>
-          <div className="grid grid-cols-5 gap-1.5">
+          <div className="grid grid-cols-3 gap-1.5 min-[400px]:grid-cols-4 sm:grid-cols-5">
             {SLOTS.map((s) => (
               <button
                 type="button"

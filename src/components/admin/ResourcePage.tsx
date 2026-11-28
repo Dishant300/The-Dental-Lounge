@@ -48,6 +48,10 @@ export type ResourceConfig = {
   onSaveComplete?: (result: Row, form: Record<string, unknown>, editing: Row | null, context: unknown) => void | Promise<void>;
   onSaveFailure?: (context: unknown) => void;
   fixedFilters?: Record<string, string>;
+  /** Opens the "create" form pre-filled with these values whenever `key` changes (e.g. EMR opened from an appointment). */
+  autoCreate?: { key: string; values: Record<string, unknown> } | null;
+  /** Content shown between the header and the filters (e.g. a context banner). */
+  banner?: ReactNode;
 };
 
 type ItemRow = { description: string; qty: number; rate: number; amount: number };
@@ -118,6 +122,15 @@ export function ResourcePage(cfg: ResourceConfig) {
     cfg.fields.forEach((fl) => { if (fl.default !== undefined) f[fl.key] = typeof fl.default === "function" ? fl.default() : fl.default; });
     setForm(f); setEditing(null); setModal("form");
   };
+  const autoKey = useRef<string | null>(null);
+  useEffect(() => {
+    if (!cfg.autoCreate || autoKey.current === cfg.autoCreate.key) return;
+    autoKey.current = cfg.autoCreate.key;
+    const f: Record<string, unknown> = {};
+    cfg.fields.forEach((fl) => { if (fl.default !== undefined) f[fl.key] = typeof fl.default === "function" ? fl.default() : fl.default; });
+    Object.entries(cfg.autoCreate.values).forEach(([k, v]) => { if (v !== undefined && v !== null && v !== "") f[k] = v; });
+    setForm(f); setEditing(null); setModal("form");
+  }, [cfg.autoCreate, cfg.fields]);
   const openEdit = (r: Row) => {
     const f: Record<string, unknown> = {};
     cfg.fields.forEach((fl) => { if (!fl.hideInForm && fl.type !== "password") f[fl.key] = r[fl.key] ?? (fl.type === "boolean" ? false : ""); });
@@ -223,17 +236,17 @@ export function ResourcePage(cfg: ResourceConfig) {
         return (
           <div className="space-y-2">
             {items.map((it, i) => (
-              <div key={i} className="grid grid-cols-12 gap-2">
-                <input className="input col-span-6" placeholder="Description" value={it.description} onChange={(e) => upd(i, "description", e.target.value)} />
-                <input className="input col-span-2" type="number" min={0} placeholder="Qty" value={it.qty} onChange={(e) => upd(i, "qty", e.target.value)} />
-                <input className="input col-span-2" type="number" min={0} placeholder="Rate" value={it.rate} onChange={(e) => upd(i, "rate", e.target.value)} />
-                <div className="col-span-1 grid place-items-center text-xs font-bold">{formatINR(it.amount)}</div>
-                <button type="button" className="col-span-1 text-rose-500" onClick={() => set(items.filter((_, idx) => idx !== i))}><Trash2 size={16} /></button>
+              <div key={i} className="grid grid-cols-12 gap-2 rounded-xl border border-slate-100 p-2 dark:border-slate-800 sm:border-0 sm:p-0">
+                <input className="input col-span-12 sm:col-span-6" placeholder="Description" aria-label="Description" value={it.description} onChange={(e) => upd(i, "description", e.target.value)} />
+                <input className="input col-span-4 sm:col-span-2" type="number" min={0} placeholder="Qty" aria-label="Quantity" value={it.qty} onChange={(e) => upd(i, "qty", e.target.value)} />
+                <input className="input col-span-4 sm:col-span-2" type="number" min={0} placeholder="Rate" aria-label="Rate" value={it.rate} onChange={(e) => upd(i, "rate", e.target.value)} />
+                <div className="col-span-3 grid place-items-center text-xs font-bold sm:col-span-1">{formatINR(it.amount)}</div>
+                <button type="button" aria-label="Remove line" className="col-span-1 grid place-items-center text-rose-500" onClick={() => set(items.filter((_, idx) => idx !== i))}><Trash2 size={16} /></button>
               </div>
             ))}
             <div className="flex flex-wrap gap-2">
               {f.catalog && (
-                <select className="input !w-auto text-xs" value="" onChange={(e) => {
+                <select className="input w-full text-xs sm:!w-auto" value="" onChange={(e) => {
                   const r = (lookupRows[f.catalog!] ?? []).find((x) => x.id === Number(e.target.value));
                   if (r) set([...items, { description: String(r.name), qty: 1, rate: Number(r.price) || 0, amount: Number(r.price) || 0 }]);
                 }}>
@@ -272,13 +285,15 @@ export function ResourcePage(cfg: ResourceConfig) {
         {can(cfg.module, "create") && <button className="btn-primary" onClick={openCreate}><Plus size={16} /> {cfg.createLabel ?? "Add New"}</button>}
       </PageHeader>
 
+      {cfg.banner}
+
       <div className="card mb-4 flex flex-wrap items-center gap-2 p-3 sm:gap-3">
-        <div className="relative min-w-[180px] flex-1">
+        <div className="relative w-full min-w-0 sm:w-auto sm:min-w-[180px] sm:flex-1">
           <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
           <input className="input !pl-9" placeholder="Search…" value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} />
         </div>
         {cfg.filters?.map((fl) => (
-          <select key={fl.key} className="input !w-auto" value={filters[fl.key] ?? ""} onChange={(e) => { setFilters((s) => ({ ...s, [fl.key]: e.target.value })); setPage(1); }}>
+          <select key={fl.key} className="input min-w-0 flex-1 sm:!w-auto sm:flex-none" value={filters[fl.key] ?? ""} onChange={(e) => { setFilters((s) => ({ ...s, [fl.key]: e.target.value })); setPage(1); }}>
             <option value="">All {fl.label}</option>
             {fl.options.map((o) => { const op = typeof o === "string" ? { value: o, label: o } : o; return <option key={String(op.value)} value={String(op.value)}>{op.label}</option>; })}
           </select>
@@ -286,7 +301,29 @@ export function ResourcePage(cfg: ResourceConfig) {
         {cfg.dateFilter && <DaysFilter value={days} onChange={(d) => { setDays(d); setRange({}); setPage(1); }} from={range.from} to={range.to} onRange={(f, t) => { setRange({ from: f, to: t }); setPage(1); }} />}
       </div>
 
-      <div className="table-wrap card">
+      {/* Phones: each record is a readable card instead of a wide table */}
+      <div className="space-y-3 md:hidden">
+        {rows.length === 0 && <div className="card py-10 text-center text-sm text-slate-400">{loading ? "Loading…" : "No records found"}</div>}
+        {rows.map((r) => (
+          <div key={r.id} className="card p-4">
+            <dl className="grid grid-cols-[minmax(0,40%)_minmax(0,1fr)] gap-x-3 gap-y-2 text-sm">
+              {tableFields.map((f) => (
+                <div key={f.key} className="contents">
+                  <dt className="text-[11px] font-bold uppercase tracking-wide text-slate-400">{f.label}</dt>
+                  <dd className="min-w-0 break-words text-slate-700 dark:text-slate-200">{renderCell(f, r)}</dd>
+                </div>
+              ))}
+            </dl>
+            <div className="mt-3 flex flex-wrap items-center justify-end gap-1 border-t border-slate-100 pt-3 dark:border-slate-800">
+              {cfg.rowActions?.(r, { refresh, edit: openEdit, lookups })}
+              {can(cfg.module, "edit") && <button className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800" title="Edit" aria-label="Edit" onClick={() => openEdit(r)}><Pencil size={16} /></button>}
+              {can(cfg.module, "delete") && <button className="rounded-lg p-2 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30" title="Delete" aria-label="Delete" onClick={() => remove(r)}><Trash2 size={16} /></button>}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="table-wrap card hidden md:block">
         <table className="min-w-[640px]">
           <thead>
             <tr>
@@ -313,7 +350,7 @@ export function ResourcePage(cfg: ResourceConfig) {
           </tbody>
         </table>
       </div>
-      <div className="mt-3 flex items-center justify-between text-sm text-slate-500">
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm text-slate-500">
         <span>{total} record(s) · Page {page} of {pages}</span>
         <div className="flex gap-2">
           <button className="btn-ghost !py-1" disabled={page <= 1} onClick={() => setPage(page - 1)}>Prev</button>
@@ -324,12 +361,12 @@ export function ResourcePage(cfg: ResourceConfig) {
       <Modal open={modal === "form"} onClose={() => setModal("none")} title={editing ? `Edit ${cfg.title}` : `New ${cfg.title}`} wide={cfg.fields.some((f) => f.type === "items")}>
         <form onSubmit={save} className="grid gap-4 sm:grid-cols-2">
           {cfg.fields.filter((f) => !f.hideInForm).map((f) => (
-            <div key={f.key} className={f.span === 2 || f.type === "textarea" || f.type === "items" ? "sm:col-span-2" : ""}>
+            <div key={f.key} className={`min-w-0 ${f.span === 2 || f.type === "textarea" || f.type === "items" ? "sm:col-span-2" : ""}`}>
               {f.type !== "boolean" && <label className="label">{f.label}{f.required && " *"}</label>}
               {renderInput(f)}
             </div>
           ))}
-          <div className="flex justify-end gap-2 sm:col-span-2">
+          <div className="flex flex-col-reverse gap-2 sm:col-span-2 sm:flex-row sm:justify-end">
             <button type="button" className="btn-ghost" onClick={() => setModal("none")}>Cancel</button>
             <button className="btn-primary" disabled={busy}>{busy ? "Saving…" : editing ? "Save Changes" : "Create"}</button>
           </div>
@@ -348,7 +385,7 @@ export function ResourcePage(cfg: ResourceConfig) {
               <ul className="mt-2 max-h-40 list-disc overflow-y-auto pl-5 text-xs text-slate-500">{bulkResult.errors.map((e, i) => <li key={i}>{e}</li>)}</ul>
             </div>
           )}
-          <div className="flex justify-end gap-2">
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <button className="btn-ghost" onClick={() => setModal("none")}>Close</button>
             <button className="btn-primary" disabled={busy} onClick={bulkUpload}><Upload size={16} /> {busy ? "Uploading…" : "Upload"}</button>
           </div>

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, ClipboardPaste, Copy, List, MessageCircle, MoreVertical, Pencil, Plus, Scissors, Search, Trash2, Users, XCircle } from "lucide-react";
+import { CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, ClipboardList, ClipboardPaste, Copy, List, MessageCircle, MoreVertical, Pencil, Plus, Scissors, Search, Trash2, Users, XCircle } from "lucide-react";
 import { api, useAdmin } from "@/components/admin/context";
 import { ResourcePage, type Row } from "@/components/admin/ResourcePage";
 import { SendNotification } from "@/components/admin/SendNotification";
@@ -48,6 +48,14 @@ export default function AppointmentsPage() {
   const [busy, setBusy] = useState(false);
   const [menu, setMenu] = useState<{ x: number; y: number; appt?: Row; slot?: { date: string; time: string } } | null>(null);
   const [clip, setClip] = useState<{ appt: Row; cut: boolean } | null>(null);
+  const openEmr = (id: number) => router.push(`/admin/emr?appointment=${id}`);
+
+  // Phones get the 1-day view by default so slots are readable without sideways scrolling.
+  useEffect(() => {
+    const initial: View = window.matchMedia("(max-width: 639px)").matches ? 1 : window.matchMedia("(max-width: 1023px)").matches ? 3 : 7;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- pick a viewport-appropriate default after hydration
+    setView(initial);
+  }, []);
 
   useEffect(() => {
     if (!menu) return;
@@ -290,7 +298,7 @@ export default function AppointmentsPage() {
               type="button"
               aria-label="Appointment actions"
               onClick={(e) => { e.stopPropagation(); const r = e.currentTarget.getBoundingClientRect(); setMenu({ x: r.left, y: r.bottom + 4, appt: a }); }}
-              className="absolute right-0.5 top-0.5 rounded-full p-0.5 text-slate-400 hover:bg-white hover:text-slate-700 dark:hover:bg-slate-700 dark:hover:text-white"
+              className="absolute right-0.5 top-0.5 rounded-full p-1 text-slate-400 sm:p-0.5 hover:bg-white hover:text-slate-700 dark:hover:bg-slate-700 dark:hover:text-white"
             >
               <MoreVertical size={13} />
             </button>
@@ -307,6 +315,7 @@ export default function AppointmentsPage() {
                 {(String(a.status) === "pending" || String(a.status) === "confirmed") && (
                   <button title="Mark completed" onClick={() => quickStatus(a.id, "completed")} className="rounded-md bg-sky-500 p-1 text-white hover:brightness-110"><CheckCircle2 size={12} /></button>
                 )}
+                {can("emr", "create") && <button title="EMR · Add progress note" aria-label="Open EMR" onClick={() => openEmr(a.id)} className="rounded-md bg-violet-500 p-1 text-white hover:brightness-110"><ClipboardList size={12} /></button>}
                 <SendNotification type="appointment" id={a.id} recipientPhone={String(a.phone ?? "")} recipientEmail={String(a.email ?? "")} compact />
                 <button title="Delete" onClick={() => confirm("Delete this appointment?") && removeDirect(a.id)} className="ml-auto rounded-md bg-rose-500 p-1 text-white hover:brightness-110"><Trash2 size={12} /></button>
               </div>
@@ -318,7 +327,7 @@ export default function AppointmentsPage() {
   };
 
   const fld = (k: string, label: string, type = "text", options?: string[]) => (
-    <div key={k} className={k === "notes" || k === "email" ? "sm:col-span-2" : ""}>
+    <div key={k} className={`min-w-0 ${k === "notes" || k === "email" ? "sm:col-span-2" : ""}`}>
       <label className="label">{label}</label>
       {type === "select" ? (
         k === "treatmentType" ? (
@@ -343,7 +352,7 @@ export default function AppointmentsPage() {
   return (
     <div className="min-w-0">
       <PageHeader title="Appointment Booking" subtitle="1 · 3 · 5 · 7 · 15 day views — drag & drop to reschedule, click a slot to add, click a card to edit.">
-        <div className="flex rounded-xl border border-slate-200 bg-white p-0.5 dark:border-slate-700 dark:bg-slate-800">
+        <div className="flex shrink-0 rounded-xl border border-slate-200 bg-white p-0.5 dark:border-slate-700 dark:bg-slate-800">
           <button onClick={() => setTab("calendar")} className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold ${tab === "calendar" ? "grad text-white" : "text-slate-500"}`}><CalendarDays size={14} /> Scheduler</button>
           <button onClick={() => setTab("list")} className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold ${tab === "list" ? "grad text-white" : "text-slate-500"}`}><List size={14} /> List</button>
         </div>
@@ -361,12 +370,12 @@ export default function AppointmentsPage() {
                 {v} {v === 1 ? "Day" : "Days"}
               </button>
             ))}
-            <span className="mx-1 hidden h-6 w-px bg-slate-200 dark:bg-slate-700 sm:block" />
+            <span className="mx-1 hidden h-6 w-px bg-slate-200 dark:bg-slate-700 md:block" />
             <button className="btn-ghost !px-2.5 !py-1.5" onClick={() => setAnchor(addDays(anchor, -view))} aria-label="Previous"><ChevronLeft size={16} /></button>
             <button className="btn-ghost !py-1.5 text-xs" onClick={() => setAnchor(new Date())}>Today</button>
             <button className="btn-ghost !px-2.5 !py-1.5" onClick={() => setAnchor(addDays(anchor, view))} aria-label="Next"><ChevronRight size={16} /></button>
-            <span className="hidden text-xs font-bold text-slate-500 md:block">{pretty(rangeFrom)}{view > 1 && ` – ${pretty(rangeTo)}`}</span>
-            <select className="input !w-auto !py-1.5 text-xs" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+            <span className="order-last w-full text-xs font-bold text-slate-500 sm:order-none sm:w-auto">{pretty(rangeFrom)}{view > 1 && ` – ${pretty(rangeTo)}`}</span>
+            <select className="input min-w-0 flex-1 !py-1.5 text-xs sm:!w-auto sm:flex-none" aria-label="Filter by status" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
               <option value="">All statuses</option>
               {STATUSES.map((s) => <option key={s} value={s} className="capitalize">{s}</option>)}
             </select>
@@ -406,7 +415,7 @@ export default function AppointmentsPage() {
             </div>
           </div>
           <p className="mt-2 text-xs text-slate-400">
-            💡 Right-click an appointment (or tap ⋮) to Edit, Copy, Cut or Delete; right-click an empty slot to Paste. Drag a card to another slot or day header to reschedule.
+            💡 Right-click an appointment (or tap ⋮) to Edit, open EMR, Copy, Cut or Delete; right-click an empty slot to Paste. Drag a card to another slot or day header to reschedule.
           </p>
         </>
       )}
@@ -415,8 +424,8 @@ export default function AppointmentsPage() {
         <div
           role="menu"
           aria-label={menu.appt ? "Appointment menu" : "Time slot menu"}
-          className="fixed z-[95] w-60 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-2xl dark:border-slate-700 dark:bg-slate-900"
-          style={{ left: Math.max(8, Math.min(menu.x, window.innerWidth - 248)), top: Math.max(8, Math.min(menu.y, window.innerHeight - (menu.appt ? 360 : 130))) }}
+          className="fixed z-[95] max-h-[calc(100vh-16px)] w-[min(15rem,calc(100vw-16px))] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-1.5 shadow-2xl dark:border-slate-700 dark:bg-slate-900"
+          style={{ left: Math.max(8, Math.min(menu.x, window.innerWidth - Math.min(248, window.innerWidth - 8))), top: Math.max(8, Math.min(menu.y, window.innerHeight - (menu.appt ? 420 : 130))) }}
           onClick={(e) => e.stopPropagation()}
           onContextMenu={(e) => e.preventDefault()}
         >
@@ -424,6 +433,7 @@ export default function AppointmentsPage() {
             <>
               <p className="truncate px-3 pb-1 pt-1.5 text-[11px] font-black uppercase tracking-wide text-slate-400">{String(menu.appt.patientName)} · {String(menu.appt.time)}</p>
               {can("appointments", "edit") && mi("Edit", <Pencil size={15} />, () => openEdit(menu.appt!))}
+              {can("emr", "create") && mi("EMR · Add progress note", <ClipboardList size={15} className="text-[var(--p2)] dark:text-[var(--p1)]" />, () => openEmr(menu.appt!.id))}
               {can("appointments", "create") && mi("Copy", <Copy size={15} />, () => { setClip({ appt: menu.appt!, cut: false }); toast("Copied — right-click a slot to paste"); })}
               {can("appointments", "edit") && mi("Cut (move)", <Scissors size={15} />, () => { setClip({ appt: menu.appt!, cut: true }); toast("Cut — right-click a slot to paste"); })}
               {can("appointments", "edit") && (
@@ -502,8 +512,8 @@ export default function AppointmentsPage() {
             {fld("status", "Status", "select", STATUSES)}
             {fld("source", "Source", "select", ["walk-in", "phone", "online", "follow-up"])}
             {fld("notes", "Notes", "textarea")}
-            <div className="flex items-center justify-between gap-2 sm:col-span-2">
-              <div className="flex gap-2">
+            <div className="flex flex-col gap-3 sm:col-span-2 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex flex-wrap gap-2">
                 {modal.row && can("appointments", "delete") && (
                   <button type="button" className="btn-danger" onClick={() => { if (confirm("Delete this appointment?")) { setModal(null); removeDirect(modal.row!.id); } }}>
                     <Trash2 size={16} /> Delete
@@ -521,11 +531,16 @@ export default function AppointmentsPage() {
                     <MessageCircle size={15} /> WhatsApp Patient & Doctor
                   </button>
                 )}
+                {modal.row && can("emr", "create") && (
+                  <button type="button" className="btn-ghost !py-1.5 text-xs" onClick={() => { const id = modal.row!.id; setModal(null); openEmr(id); }}>
+                    <ClipboardList size={15} /> EMR · Progress note
+                  </button>
+                )}
                 {modal.row && <SendNotification type="appointment" id={modal.row.id} recipientPhone={String(modal.form.phone)} recipientEmail={String(modal.form.email)} />}
               </div>
               <div className="flex gap-2">
-                <button type="button" className="btn-ghost" onClick={() => setModal(null)}>Cancel</button>
-                <button className="btn-primary" disabled={busy || !modal.form.patientName}>{busy ? "Saving…" : "Save"}</button>
+                <button type="button" className="btn-ghost flex-1 sm:flex-none" onClick={() => setModal(null)}>Cancel</button>
+                <button className="btn-primary flex-1 sm:flex-none" disabled={busy || !modal.form.patientName}>{busy ? "Saving…" : "Save"}</button>
               </div>
             </div>
           </form>
@@ -538,6 +553,7 @@ export default function AppointmentsPage() {
 
 function ListTab() {
   const { can, clinic, toast, openWhatsAppModal } = useAdmin();
+  const router = useRouter();
   const setStatus = async (r: Row, status: string, refresh: () => void) => {
     const reservation = reserveAppointmentWhatsApp(String(r.phone ?? ""), clinic.doctorWhatsapp || clinic.whatsapp, "status");
     try {
@@ -607,6 +623,7 @@ function ListTab() {
         <>
           {r.status === "pending" && can("appointments", "edit") && <button title="Confirm" className="rounded-lg p-1.5 text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/30" onClick={() => setStatus(r, "confirmed", refresh)}><CheckCircle2 size={16} /></button>}
           {(r.status === "pending" || r.status === "confirmed") && can("appointments", "edit") && <button title="Cancel" className="rounded-lg p-1.5 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30" onClick={() => setStatus(r, "cancelled", refresh)}><XCircle size={16} /></button>}
+          {can("emr", "create") && <button title="EMR · Add progress note" aria-label="Open EMR" className="rounded-lg p-1.5 text-[var(--p2)] hover:bg-slate-100 dark:text-[var(--p1)] dark:hover:bg-slate-800" onClick={() => router.push(`/admin/emr?appointment=${r.id}`)}><ClipboardList size={16} /></button>}
           <SendNotification type="appointment" id={r.id} recipientEmail={String(r.email ?? "")} recipientPhone={String(r.phone ?? "")} compact />
         </>
       )}

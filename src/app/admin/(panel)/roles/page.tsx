@@ -29,7 +29,7 @@ function PermissionMatrix({ value, onChange, roleName }: { value: Perms; onChang
   };
   return (
     <div className="space-y-2">
-    <div className="flex items-center justify-between gap-2">
+    <div className="flex flex-wrap items-center justify-between gap-2">
       <span className="text-xs text-slate-500">{builtIn ? "Built-in role — defaults are available." : "Custom role — default is Dashboard view only."}</span>
       <button type="button" className="btn-ghost text-xs" onClick={reset}><RotateCcw size={14} /> Reset to Default</button>
     </div>

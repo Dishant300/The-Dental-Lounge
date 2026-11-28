@@ -82,7 +82,7 @@ export function RxBuilder({ value, onChange, patientId, treatmentId }: { value: 
   return (
     <div className="space-y-2 rounded-2xl border border-slate-200 p-3 dark:border-slate-700">
       <div className="flex flex-wrap gap-2">
-        <select className="input !w-auto min-w-[200px] flex-1 text-xs" aria-label="Add medicine from list" value="" onChange={(e) => { const m = meds.find((x) => x.id === Number(e.target.value)); if (m && !addLines([rxLine(m)])) toast(`${m.name} is already in the prescription`, "err"); }}>
+        <select className="input min-w-0 text-xs sm:!w-auto sm:min-w-[200px] sm:flex-1" aria-label="Add medicine from list" value="" onChange={(e) => { const m = meds.find((x) => x.id === Number(e.target.value)); if (m && !addLines([rxLine(m)])) toast(`${m.name} is already in the prescription`, "err"); }}>
           <option value="">＋ Add medicine from list…</option>
           {meds.map((m) => <option key={m.id} value={m.id}>{m.name} {m.strength ?? ""}</option>)}
         </select>
@@ -91,8 +91,8 @@ export function RxBuilder({ value, onChange, patientId, treatmentId }: { value: 
         </button>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <input className="input !w-auto min-w-[150px] flex-1 text-xs" placeholder="Custom medicine name" aria-label="Custom medicine name" value={custom.name} onChange={(e) => setCustom({ ...custom, name: e.target.value })} />
-        <input className="input !w-auto min-w-[150px] flex-1 text-xs" placeholder="Directions e.g. 1 tablet twice a day, 3 days" aria-label="Custom medicine directions" value={custom.directions} onChange={(e) => setCustom({ ...custom, directions: e.target.value })} />
+        <input className="input min-w-0 text-xs sm:!w-auto sm:min-w-[150px] sm:flex-1" placeholder="Custom medicine name" aria-label="Custom medicine name" value={custom.name} onChange={(e) => setCustom({ ...custom, name: e.target.value })} />
+        <input className="input min-w-0 text-xs sm:!w-auto sm:min-w-[150px] sm:flex-1" placeholder="Directions e.g. 1 tablet twice a day, 3 days" aria-label="Custom medicine directions" value={custom.directions} onChange={(e) => setCustom({ ...custom, directions: e.target.value })} />
         {can("medications", "create") && (
           <label className="flex items-center gap-1 text-[11px] font-semibold text-slate-500"><input type="checkbox" checked={custom.save} onChange={(e) => setCustom({ ...custom, save: e.target.checked })} /> save to list</label>
         )}

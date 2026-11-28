@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
-import { CalendarDays, ClipboardList, FileStack } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { CalendarDays, ClipboardList, FileStack, Stethoscope, X } from "lucide-react";
 import { ResourcePage } from "@/components/admin/ResourcePage";
 import { ProgressNotesView } from "@/components/admin/ProgressNotesView";
-import { useAdmin } from "@/components/admin/context";
+import { api, useAdmin } from "@/components/admin/context";
 import { RxBuilder } from "@/components/admin/RxBuilder";
 import { todayStr } from "@/lib/utils";
 import { closeAppointmentWhatsApp, reserveAppointmentWhatsApp, sendAppointmentWhatsApp, type WhatsAppReservation } from "@/components/admin/appointment-whatsapp";
@@ -15,19 +16,77 @@ const TABS = [
   { id: "all-summary", label: "All Dates Summarized Progress Note", icon: FileStack },
 ] as const;
 
+type ApptContext = {
+  id: number;
+  patientId: number | null;
+  patientName: string;
+  date: string;
+  time: string;
+  treatmentType: string;
+  dentist: string;
+  notes: string;
+};
+
 export default function EmrPage() {
   const { clinic, toast, openWhatsAppModal } = useAdmin();
   const [tab, setTab] = useState<(typeof TABS)[number]["id"]>("records");
+  const [appt, setAppt] = useState<ApptContext | null>(null);
+  const [showAll, setShowAll] = useState(false);
+
+  // Opened from an appointment's ⋮ menu: /admin/emr?appointment=<id>
+  useEffect(() => {
+    const id = Number(new URLSearchParams(window.location.search).get("appointment"));
+    if (!id) return;
+    api<Record<string, unknown>>(`/api/appointments/${id}`)
+      .then((a) => {
+        const ctx: ApptContext = {
+          id,
+          patientId: a.patientId ? Number(a.patientId) : null,
+          patientName: String(a.patientName ?? ""),
+          date: String(a.date ?? todayStr()),
+          time: String(a.time ?? ""),
+          treatmentType: String(a.treatmentType ?? ""),
+          dentist: String(a.dentist ?? ""),
+          notes: String(a.notes ?? ""),
+        };
+        setAppt(ctx);
+        if (!ctx.patientId) toast(`${ctx.patientName} isn't linked to a patient record yet — search or add the patient in the form`, "err");
+      })
+      .catch((e) => toast((e as Error).message, "err"));
+  }, [toast]);
+
+  const autoCreate = useMemo(
+    () =>
+      appt
+        ? {
+            key: `appt-${appt.id}`,
+            values: {
+              appointmentId: appt.id,
+              patientId: appt.patientId ?? "",
+              date: appt.date,
+              treatmentName: appt.treatmentType,
+              chiefComplaint: appt.notes,
+              dentist: appt.dentist || clinic.doctor,
+            },
+          }
+        : null,
+    [appt, clinic.doctor],
+  );
+  const clearAppt = () => {
+    setAppt(null);
+    setShowAll(false);
+    window.history.replaceState(null, "", "/admin/emr");
+  };
 
   return (
     <div>
-      <div className="mb-4 flex flex-wrap gap-2">
+      <div className="mb-4 flex gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
         {TABS.map((t) => (
           <button
             key={t.id}
             type="button"
             onClick={() => setTab(t.id)}
-            className={`btn !rounded-full ${tab === t.id ? "grad text-white" : "btn-ghost"}`}
+            className={`btn shrink-0 !rounded-full whitespace-nowrap ${tab === t.id ? "grad text-white" : "btn-ghost"}`}
           >
             <t.icon size={16} /> {t.label}
           </button>
@@ -40,6 +99,33 @@ export default function EmrPage() {
         <ProgressNotesView mode="all-summary" />
       ) : (
         <ResourcePage
+      autoCreate={autoCreate}
+      fixedFilters={appt?.patientId && !showAll ? { patientId: String(appt.patientId) } : undefined}
+      banner={
+        appt ? (
+          <div className="grad-soft mb-4 flex flex-col gap-3 rounded-2xl border border-[var(--p1)]/30 p-4 text-sm sm:flex-row sm:items-center">
+            <div className="flex min-w-0 items-start gap-3">
+              <span className="grad grid h-10 w-10 shrink-0 place-items-center rounded-xl text-white"><Stethoscope size={18} /></span>
+              <div className="min-w-0">
+                <p className="font-bold text-slate-900 dark:text-white">EMR for {appt.patientName || "appointment"} · {appt.date}{appt.time && ` at ${appt.time}`}</p>
+                <p className="text-xs text-slate-600 dark:text-slate-300">
+                  {appt.treatmentType || "Appointment"} — {appt.patientId ? (showAll ? "showing all patients' records" : "showing this patient's earlier progress notes") : "patient not linked yet"}. Add a new entry to record today&apos;s progress.
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-2 sm:ml-auto sm:shrink-0">
+              {appt.patientId && (
+                <>
+                  <button type="button" className="btn-ghost !py-1.5 text-xs" onClick={() => setShowAll((v) => !v)}>{showAll ? "This patient only" : "All patients"}</button>
+                  <Link href={`/admin/patients/${appt.patientId}`} className="btn-ghost !py-1.5 text-xs">Patient profile</Link>
+                </>
+              )}
+              <Link href="/admin/appointments" className="btn-ghost !py-1.5 text-xs">Back to appointments</Link>
+              <button type="button" aria-label="Close appointment context" className="btn-ghost !px-2 !py-1.5" onClick={clearAppt}><X size={14} /></button>
+            </div>
+          </div>
+        ) : null
+      }
       resource="treatment-records"
       module="emr"
       title="EMR – Clinical Records"
