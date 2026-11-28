@@ -65,7 +65,7 @@ export default function PayrollPage() {
         createLabel="Add Manually"
         headerActions={
           <>
-            <input type="month" className="input !w-auto" aria-label="Payroll month" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} />
+            <input type="month" className="input w-full sm:!w-auto" aria-label="Payroll month" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} />
             {can("payroll", "create") && <button className="btn-primary" disabled={busy} onClick={generate}><RefreshCw size={16} className={busy ? "animate-spin" : ""} /> Generate from attendance</button>}
           </>
         }

@@ -460,7 +460,7 @@ export default function CampaignsPage() {
               </button>
             ))}
           </div>
-          <div className="relative min-w-[210px]">
+          <div className="relative w-full sm:w-auto sm:min-w-[210px]">
             <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
             <input className="input !py-1.5 !pl-9 text-xs" placeholder="Search festival (Diwali, Holi, Eid…)" value={festSearch} onChange={(e) => setFestSearch(e.target.value)} />
           </div>
@@ -683,7 +683,7 @@ export default function CampaignsPage() {
             ) : targetMode === "multiple" ? (
               <div className="space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="relative min-w-[200px] flex-1">
+                  <div className="relative w-full min-w-0 sm:w-auto sm:min-w-[200px] sm:flex-1">
                     <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                     <input className="input !py-1.5 !pl-8 text-xs" placeholder="Search patients by name, city, phone or ID…" value={patientFilter} onChange={(e) => setPatientFilter(e.target.value)} />
                   </div>
@@ -758,7 +758,7 @@ export default function CampaignsPage() {
                 {broadcastAudience === "selected" && (
               <div className="space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="relative min-w-[200px] flex-1">
+                    <div className="relative w-full min-w-0 sm:w-auto sm:min-w-[200px] sm:flex-1">
                       <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                       <input className="input !py-1.5 !pl-8 text-xs" placeholder="Search patients by name, city, phone or ID…" value={patientFilter} onChange={(e) => setPatientFilter(e.target.value)} />
                     </div>

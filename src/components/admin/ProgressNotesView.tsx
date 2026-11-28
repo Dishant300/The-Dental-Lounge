@@ -254,7 +254,7 @@ export function ProgressNotesView({
       <div className="card flex flex-wrap items-center gap-3 p-3">
         {!fixedPatientId && (
           <PatientSearchField
-            className="min-w-[240px] sm:w-72"
+            className="w-full sm:w-72"
             value={patientId}
             patients={patients as SearchPatient[]}
             emptyLabel="All Patients"
@@ -265,7 +265,7 @@ export function ProgressNotesView({
             onChange={(pid) => setPatientId(pid)}
           />
         )}
-        <div className="relative min-w-[180px] flex-1">
+        <div className="relative w-full min-w-0 sm:w-auto sm:min-w-[180px] sm:flex-1">
           <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
           <input
             className="input !pl-9"
@@ -275,7 +275,7 @@ export function ProgressNotesView({
           />
         </div>
         <select
-          className="input !w-auto"
+          className="input min-w-0 flex-1 sm:!w-auto sm:flex-none"
           aria-label="Filter by clinical status"
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}

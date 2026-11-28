@@ -57,6 +57,18 @@ body {
   .btn-ghost { @apply border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700; }
   .btn-danger { @apply bg-rose-500 text-white hover:bg-rose-600; }
   .badge { @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize; }
+  /* Date/time pickers have an intrinsic width on mobile browsers and overflow narrow grids */
+  .input { min-width: 0; max-width: 100%; }
+  input.input[type="date"]::-webkit-date-and-time-value, input.input[type="time"]::-webkit-date-and-time-value { text-align: left; }
+  /* 16px text stops iOS Safari from zooming into fields on focus */
+  @media (max-width: 639px) {
+    .input { font-size: 16px; }
+    input.input[type="date"], input.input[type="time"], input.input[type="month"], input.input[type="datetime-local"] {
+      -webkit-appearance: none;
+      min-height: 2.75rem;
+    }
+    .btn, .btn-primary, .btn-ghost, .btn-danger { min-height: 2.5rem; }
+  }
   .label { @apply mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400; }
 
   .table-wrap { @apply overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800; }

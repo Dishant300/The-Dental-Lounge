@@ -16,7 +16,7 @@ export function Modal({ open, onClose, title, children, wide }: { open: boolean;
       <div className="flex min-h-full w-full items-start justify-center sm:items-center">
         <div role="dialog" aria-modal="true" aria-label={title} className={`card animate-fadeUp my-auto flex max-h-[calc(100vh-1rem)] w-full flex-col overflow-hidden sm:max-h-[calc(100vh-2rem)] ${wide ? "max-w-4xl" : "max-w-2xl"}`} onMouseDown={(e) => e.stopPropagation()}>
           <div className="grad sticky top-0 z-10 flex shrink-0 items-center justify-between rounded-t-2xl px-4 py-3 text-white sm:px-6 sm:py-4">
-            <h3 className="text-lg font-bold">{title}</h3>
+            <h3 className="min-w-0 truncate text-base font-bold sm:text-lg">{title}</h3>
             <button type="button" aria-label="Close dialog" onClick={onClose} className="rounded-lg p-1 hover:bg-white/20"><X size={20} /></button>
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6">{children}</div>
@@ -31,12 +31,12 @@ export function StatCard({ label, value, sub, icon, accent }: { label: string; v
     <div className={`relative overflow-hidden rounded-2xl p-5 shadow-sm ${accent ? "grad text-white" : "card"}`}>
       {!accent && <div className="grad absolute -right-6 -top-6 h-20 w-20 rounded-full opacity-10" />}
       <div className="flex items-start justify-between gap-3">
-        <div>
+        <div className="min-w-0">
           <p className={`text-xs font-bold uppercase tracking-wide ${accent ? "text-white/80" : "text-slate-500"}`}>{label}</p>
           <p className="mt-1 break-words text-xl font-black sm:text-2xl">{value}</p>
           {sub && <p className={`mt-1 text-xs ${accent ? "text-white/80" : "text-slate-500"}`}>{sub}</p>}
         </div>
-        {icon && <div className={`grid h-11 w-11 place-items-center rounded-xl ${accent ? "bg-white/20" : "grad text-white"}`}>{icon}</div>}
+        {icon && <div className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl ${accent ? "bg-white/20" : "grad text-white"}`}>{icon}</div>}
       </div>
     </div>
   );
@@ -82,10 +82,10 @@ export function DaysFilter({ value, onChange, from, to, onRange }: { value: stri
         </button>
       ))}
       {onRange && (
-        <span className="ml-1 flex items-center gap-1 text-xs">
-          <input type="date" className="input !w-auto !py-1 text-xs" value={from ?? ""} onChange={(e) => onRange(e.target.value, to ?? "")} />
+        <span className="flex w-full items-center gap-1 text-xs sm:ml-1 sm:w-auto">
+          <input type="date" aria-label="From date" className="input min-w-0 flex-1 !py-1 text-xs sm:!w-auto sm:flex-none" value={from ?? ""} onChange={(e) => onRange(e.target.value, to ?? "")} />
           <span>→</span>
-          <input type="date" className="input !w-auto !py-1 text-xs" value={to ?? ""} onChange={(e) => onRange(from ?? "", e.target.value)} />
+          <input type="date" aria-label="To date" className="input min-w-0 flex-1 !py-1 text-xs sm:!w-auto sm:flex-none" value={to ?? ""} onChange={(e) => onRange(from ?? "", e.target.value)} />
         </span>
       )}
     </div>
@@ -94,12 +94,12 @@ export function DaysFilter({ value, onChange, from, to, onRange }: { value: stri
 
 export function PageHeader({ title, subtitle, children }: { title: string; subtitle?: string; children?: ReactNode }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-      <div>
-        <h1 className="text-xl font-black text-slate-900 sm:text-2xl dark:text-white">{title}</h1>
-        {subtitle && <p className="text-sm text-slate-500">{subtitle}</p>}
+    <div className="mb-4 flex flex-wrap items-end justify-between gap-3 sm:mb-6 sm:gap-4">
+      <div className="min-w-0 max-w-full">
+        <h1 className="break-words text-xl font-black text-slate-900 sm:text-2xl dark:text-white">{title}</h1>
+        {subtitle && <p className="break-words text-sm text-slate-500">{subtitle}</p>}
       </div>
-      <div className="flex flex-wrap gap-2">{children}</div>
+      <div className="flex max-w-full flex-wrap gap-2">{children}</div>
     </div>
   );
 }

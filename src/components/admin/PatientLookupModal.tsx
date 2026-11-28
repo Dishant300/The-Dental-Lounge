@@ -69,12 +69,12 @@ export function PatientLookupModal({ open, onClose, onSelect }: { open: boolean;
             <div><label className="label">Email</label><input className="input" type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></div>
           </div>
           <div><label className="label">Gender</label><select className="input" value={form.gender} onChange={(e) => setForm({ ...form, gender: e.target.value })}><option value="">Not specified</option><option value="female">Female</option><option value="male">Male</option><option value="other">Other</option></select></div>
-          <div className="flex justify-between gap-2"><button type="button" className="btn-ghost" onClick={() => setAdding(false)}>Back to lookup</button><button className="btn-primary" disabled={busy}><UserPlus size={16} /> {busy ? "Creating…" : "Create & Select Patient"}</button></div>
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-between"><button type="button" className="btn-ghost" onClick={() => setAdding(false)}>Back to lookup</button><button className="btn-primary" disabled={busy}><UserPlus size={16} /> {busy ? "Creating…" : "Create & Select Patient"}</button></div>
         </form>
       ) : (
         <div className="space-y-4">
           <div className="flex flex-wrap gap-2">
-            <div className="relative min-w-[180px] flex-1">
+            <div className="relative w-full min-w-0 sm:w-auto sm:min-w-[180px] sm:flex-1">
               <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
               <input className="input !pl-9" autoFocus value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search name, patient ID, phone or email" />
             </div>
