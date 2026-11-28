@@ -27,13 +27,16 @@ export function coerceRow(def: ResourceDef, input: Row, mode: "create" | "update
     if (!(key in raw)) continue;
     let v: unknown = raw[key];
     if (typeof v === "string") v = v.trim();
+    // Drizzle reports types like "number int32", "object json", "object date".
+    const [kind, sub] = String(col.dataType).split(" ");
+    const type = sub === "json" ? "json" : kind === "object" && sub === "date" ? "date" : kind === "string" && sub ? `string ${sub}` : kind;
     if (v === "" || v === undefined) {
-      if (col.notNull && col.dataType === "string") v = col.hasDefault ? undefined : "";
+      if (col.notNull && type === "string") v = col.hasDefault ? undefined : "";
       else v = col.notNull && col.hasDefault ? undefined : null;
     }
     if (v === undefined) continue;
     if (v !== null) {
-      switch (col.dataType) {
+      switch (type) {
         case "number": {
           const n = Number(v);
           v = isNaN(n) ? null : n;
@@ -56,7 +59,7 @@ export function coerceRow(def: ResourceDef, input: Row, mode: "create" | "update
           }
           break;
         default:
-          if (col.columnType === "PgDate") {
+          if (col.columnType === "PgDate" || col.columnType === "PgDateString") {
             const s = String(v);
             const d = new Date(s);
             v = isNaN(d.getTime()) ? null : s.length === 10 ? s : d.toISOString().slice(0, 10);
@@ -92,9 +95,9 @@ export async function listResource(name: string, sp: URLSearchParams) {
   const { from, to } = resolveDateRange({ days: sp.get("days"), from: sp.get("from"), to: sp.get("to") });
   const dateCol = cols[def.dateCol];
   if (dateCol && (from || sp.get("to") || sp.get("days"))) {
-    if (from) conds.push(gte(table[def.dateCol], dateCol.dataType === "date" ? new Date(from) : from));
+    if (from) conds.push(gte(table[def.dateCol], String(dateCol.dataType) === "object date" ? new Date(from) : from));
     if (to && (sp.get("to") || from)) {
-      conds.push(lte(table[def.dateCol], dateCol.dataType === "date" ? new Date(to + "T23:59:59.999") : to));
+      conds.push(lte(table[def.dateCol], String(dateCol.dataType) === "object date" ? new Date(to + "T23:59:59.999") : to));
     }
   }
 
@@ -103,7 +106,7 @@ export async function listResource(name: string, sp: URLSearchParams) {
       const c = k.slice(2);
       if (!cols[c]) continue;
       const col = cols[c];
-      if (col.dataType === "number") conds.push(eq(table[c], Number(v)));
+      if (String(col.dataType).startsWith("number")) conds.push(eq(table[c], Number(v)));
       else if (col.dataType === "boolean") conds.push(eq(table[c], v === "true"));
       else conds.push(eq(table[c], v));
     }

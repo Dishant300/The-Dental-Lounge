@@ -15,6 +15,7 @@ import { hashPassword, MODULES, ACTIONS } from "@/lib/auth";
 import { DEFAULT_CLINIC } from "@/lib/notify";
 import { DEFAULT_THEME } from "@/lib/themes";
 import { syncFollowUpAppointment } from "@/lib/follow-up";
+import { DEFAULT_ROLES } from "@/lib/default-roles";
 
 const SUPER_ADMIN_EMAIL = "dishant@itbeyondhorizons.in";
 const SUPER_ADMIN_PASSWORD = "Dish@1612";
@@ -59,51 +60,7 @@ async function seed() {
 
   const roleRows = await db
     .insert(roles)
-    .values([
-      { name: "Administrator", description: "Full access to all modules", permissions: all },
-      {
-        name: "Dentist",
-        description: "Clinical access: patients, EMR, appointments, consents",
-        permissions: {
-          dashboard: ["view"],
-          patients: ["view", "create", "edit", "export"],
-          appointments: ["view", "create", "edit"],
-          treatments: ["view"],
-          emr: ["view", "create", "edit", "delete", "export"],
-          consents: ["view", "create", "edit", "export"],
-          invoices: ["view"],
-          analytics: ["view"],
-          reports: ["view", "export"],
-        },
-      },
-      {
-        name: "Receptionist",
-        description: "Front-desk: appointments, patients, notifications, billing",
-        permissions: {
-          dashboard: ["view"],
-          patients: ["view", "create", "edit"],
-          appointments: ["view", "create", "edit", "delete"],
-          invoices: ["view", "create", "edit"],
-          payments: ["view", "create"],
-          notifications: ["view", "create"],
-          consents: ["view", "create"],
-          treatments: ["view"],
-        },
-      },
-      {
-        name: "Accountant",
-        description: "Finance: invoices, payments, expenses, reports",
-        permissions: {
-          dashboard: ["view"],
-          invoices: ["view", "create", "edit", "export"],
-          payments: ["view", "create", "edit", "export"],
-          expenses: ["view", "create", "edit", "delete", "export"],
-          inventory: ["view", "export"],
-          reports: ["view", "export"],
-          analytics: ["view"],
-        },
-      },
-    ])
+    .values(DEFAULT_ROLES.map((r) => ({ ...r, permissions: structuredClone(r.permissions) })))
     .returning();
 
   const dentistRole = roleRows.find((r) => r.name === "Dentist")!;
