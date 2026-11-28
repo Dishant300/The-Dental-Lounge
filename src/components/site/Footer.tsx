@@ -12,7 +12,7 @@ export function Footer({ clinic }: { clinic: ClinicInfo }) {
       <div className="relative mx-auto grid max-w-7xl gap-10 px-4 py-16 sm:px-6 md:grid-cols-3">
         <div>
           <div className="flex items-center gap-3">
-            <Image unoptimized src="/api/logo" alt={clinic.name} width={56} height={56} className="h-14 w-14 rounded-full bg-white object-cover p-0.5" />
+            <Image unoptimized src="/api/logo" alt={clinic.name} width={56} height={56} className="h-14 w-14 rounded-xl bg-white object-contain p-0.5" />
             <div>
               <p className="text-xl font-extrabold">{clinic.name}</p>
               <p className="text-sm text-white/80">{clinic.tagline}</p>

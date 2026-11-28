@@ -103,7 +103,7 @@ export default function LoginPage() {
       <div className="absolute right-4 top-4 flex items-center gap-2"><PWAInstallButton compact /><ThemeSwitcher /></div>
       <div className="card relative w-full max-w-md animate-fadeUp p-6 sm:p-8">
         <div className="text-center">
-          <Image unoptimized src="/api/logo" alt="logo" width={88} height={88} className="mx-auto h-20 w-20 rounded-full shadow-lg" />
+          <Image unoptimized src="/api/logo" alt="logo" width={88} height={88} className="mx-auto h-20 w-20 rounded-2xl bg-white object-contain p-1 shadow-lg" />
           <h1 className="mt-4 text-xl font-black text-slate-900 sm:text-2xl dark:text-white">{clinicName ? `${clinicName} ERP` : "Clinic ERP"}</h1>
           <p className="text-sm text-slate-500">Sign in to the clinic management panel</p>
         </div>

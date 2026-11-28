@@ -24,7 +24,7 @@ export function Navbar({ clinicName }: { clinicName: string }) {
     <header className="sticky top-0 z-40 border-b border-white/40 bg-white/80 backdrop-blur-xl dark:border-slate-800 dark:bg-slate-950/80">
       <div className="mx-auto flex max-w-7xl items-center gap-2 px-3 py-3 sm:px-6">
         <Link href="/" className="flex min-w-0 items-center gap-2.5 sm:gap-3">
-          <Image unoptimized src="/api/logo" alt={clinicName} width={44} height={44} className="h-10 w-10 shrink-0 rounded-full object-cover shadow sm:h-12 sm:w-12" />
+          <Image unoptimized src="/api/logo" alt={clinicName} width={44} height={44} className="h-10 w-10 shrink-0 rounded-xl bg-white object-contain p-0.5 shadow sm:h-12 sm:w-12" />
           <div className="min-w-0 leading-tight">
             <p className="truncate text-sm font-extrabold tracking-tight text-slate-900 sm:text-base dark:text-white">{brand1}</p>
             <p className="grad-text truncate text-[10px] font-bold uppercase tracking-widest sm:text-xs">{brand2}</p>

@@ -43,7 +43,7 @@ export function AdminGate({ children }: { children: ReactNode }) {
     return (
       <div className="grid min-h-screen place-items-center p-4">
         <div className="card w-full max-w-md p-8 text-center">
-          <Image unoptimized src="/api/logo" alt="logo" width={72} height={72} className="mx-auto h-16 w-16 rounded-full" />
+          <Image unoptimized src="/api/logo" alt="logo" width={72} height={72} className="mx-auto h-16 w-16 rounded-xl bg-white object-contain p-0.5" />
           <h1 className="mt-4 text-xl font-black text-slate-900 dark:text-white">Sign in required</h1>
           <p className="mt-2 text-sm text-slate-500">You need an authorised staff account to open the clinic panel.</p>
           <Link href="/admin/login" className="btn-primary mt-5 w-full py-3">
@@ -68,7 +68,7 @@ export function AdminGate({ children }: { children: ReactNode }) {
     return (
       <div className="grid min-h-screen place-items-center">
         <div className="flex flex-col items-center gap-3">
-          <Image unoptimized src="/api/logo" alt="logo" width={72} height={72} className="h-16 w-16 animate-pulse rounded-full" />
+          <Image unoptimized src="/api/logo" alt="logo" width={72} height={72} className="h-16 w-16 animate-pulse rounded-xl bg-white object-contain p-0.5" />
           <p className="text-sm font-semibold text-slate-500">Loading clinic panel…</p>
         </div>
       </div>

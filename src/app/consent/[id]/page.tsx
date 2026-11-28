@@ -41,7 +41,7 @@ export default function ConsentSignPage({ params }: { params: Promise<{ id: stri
       <div className="mx-auto max-w-3xl px-4">
         <div className="mb-6 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <Image unoptimized src="/api/logo" alt="logo" width={52} height={52} className="h-13 w-13 rounded-full" />
+            <Image unoptimized src="/api/logo" alt="logo" width={52} height={52} className="h-13 w-13 rounded-xl bg-white object-contain p-0.5" />
             <div>
               <p className="font-extrabold text-slate-900 dark:text-white">{data.clinic?.name ?? "Clinic"}</p>
               <p className="text-xs text-slate-500">{data.clinic?.doctor}{data.clinic?.doctorDegree ? ` · ${data.clinic.doctorDegree}` : ""}{data.clinic?.doctorTitle ? ` · ${data.clinic.doctorTitle}` : ""}</p>

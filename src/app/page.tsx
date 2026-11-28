@@ -80,7 +80,7 @@ export default async function HomePage() {
               </div>
             </div>
             <div className="card absolute right-2 top-4 hidden items-center gap-3 p-3 shadow-xl animate-float sm:flex sm:-right-6 sm:p-4" style={{ animationDelay: "2s" }}>
-              <Image unoptimized src="/api/logo" alt="logo" width={44} height={44} className="h-11 w-11 rounded-full" />
+              <Image unoptimized src="/api/logo" alt="logo" width={44} height={44} className="h-11 w-11 rounded-xl bg-white object-contain p-0.5" />
               <div>
                 <p className="text-sm font-bold text-slate-900 dark:text-white">Painless Dentistry</p>
                 <p className="text-xs text-slate-500">Laser & digital technology</p>
