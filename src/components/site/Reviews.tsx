@@ -11,7 +11,29 @@ export type PublicTestimonial = {
   link: string | null;
   youtubeId: string | null;
   source: string | null;
+  reviewDate?: string | null;
 };
+
+type ReviewCard = { key: string; author: string; authorUrl?: string; authorPhoto?: string; rating: number; text: string; when: string };
+
+const MIN_RATING = 4;
+
+function relativeDate(iso: string) {
+  const d = new Date(`${iso}T00:00:00`);
+  if (Number.isNaN(d.getTime())) return "";
+  const days = Math.floor((Date.now() - d.getTime()) / 86400000);
+  if (days < 1) return "today";
+  if (days < 7) return days === 1 ? "a day ago" : `${days} days ago`;
+  if (days < 30) return Math.floor(days / 7) === 1 ? "a week ago" : `${Math.floor(days / 7)} weeks ago`;
+  if (days < 365) return Math.floor(days / 30) <= 1 ? "a month ago" : `${Math.floor(days / 30)} months ago`;
+  return Math.floor(days / 365) === 1 ? "a year ago" : `${Math.floor(days / 365)} years ago`;
+}
+
+function isGoogleTestimonial(t: PublicTestimonial) {
+  if (t.youtubeId) return false;
+  if ((t.source ?? "").toLowerCase() === "google") return true;
+  return Boolean(t.link && /google\.|g\.page|goo\.gl/i.test(t.link));
+}
 
 function Stars({ value, size = 14 }: { value: number; size?: number }) {
   const full = Math.round(value);
@@ -51,9 +73,22 @@ function linkLabel(t: PublicTestimonial) {
 }
 
 export function Reviews({ clinicName, google, testimonials, reviewUrl }: { clinicName: string; google: GoogleReviewsData | null; testimonials: PublicTestimonial[]; reviewUrl: string }) {
-  const videos = testimonials.filter((t) => t.youtubeId);
-  const written = testimonials.filter((t) => !t.youtubeId);
-  const hasGoogle = Boolean(google && (google.reviews.length || google.rating));
+  const shown = testimonials.filter((t) => t.rating >= MIN_RATING);
+  const videos = shown.filter((t) => t.youtubeId);
+  const googleImported = shown.filter(isGoogleTestimonial);
+  const written = shown.filter((t) => !t.youtubeId && !isGoogleTestimonial(t));
+
+  // Imported Google reviews first (admin-curated order), then any extra live ones from Google not already imported.
+  const importedNames = new Set(googleImported.map((t) => t.patientName.trim().toLowerCase()));
+  const googleCards: ReviewCard[] = [
+    ...googleImported
+      .filter((t) => t.quote?.trim())
+      .map((t) => ({ key: `t-${t.id}`, author: t.patientName, authorUrl: t.link ?? undefined, rating: t.rating, text: t.quote!.trim(), when: t.reviewDate ? relativeDate(t.reviewDate) : "" })),
+    ...(google?.reviews ?? [])
+      .filter((r) => r.rating >= MIN_RATING && !importedNames.has(r.author.trim().toLowerCase()))
+      .map((r, i) => ({ key: `g-${i}`, author: r.author, authorUrl: r.authorUrl, authorPhoto: r.authorPhoto, rating: r.rating, text: r.text, when: r.relativeTime })),
+  ];
+  const hasGoogle = Boolean(googleCards.length || google?.rating);
   if (!hasGoogle && !testimonials.length && !reviewUrl) return null;
 
   return (
@@ -99,27 +134,30 @@ export function Reviews({ clinicName, google, testimonials, reviewUrl }: { clini
       )}
 
       {/* GOOGLE REVIEWS */}
-      {google && google.reviews.length > 0 && (
+      {googleCards.length > 0 && (
         <div className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {google.reviews.map((r, i) => (
-            <figure key={`${r.author}-${i}`} className="card flex flex-col p-6">
+          {googleCards.map((r) => (
+            <figure key={r.key} className="card flex flex-col p-6">
               <div className="flex items-center gap-3">
                 {r.authorPhoto ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={r.authorPhoto} alt="" referrerPolicy="no-referrer" className="h-11 w-11 rounded-full object-cover" loading="lazy" />
                 ) : (
-                  <span className="grad grid h-11 w-11 place-items-center rounded-full font-bold text-white">{r.author.charAt(0)}</span>
+                  <span className="grad grid h-11 w-11 place-items-center rounded-full font-bold text-white">{r.author.charAt(0).toUpperCase()}</span>
                 )}
                 <div className="min-w-0 flex-1">
-                  <figcaption className="truncate font-bold text-slate-900 dark:text-white">
-                    {r.authorUrl ? <a href={r.authorUrl} target="_blank" rel="noreferrer" className="hover:underline">{r.author}</a> : r.author}
-                  </figcaption>
-                  <p className="text-xs text-slate-500">{r.relativeTime}</p>
+                  <figcaption className="truncate font-bold text-slate-900 dark:text-white">{r.author}</figcaption>
+                  {r.when && <p className="text-xs text-slate-500">{r.when}</p>}
                 </div>
                 <GoogleG />
               </div>
-              <Stars value={r.rating} />
+              <div className="mt-3"><Stars value={r.rating} /></div>
               <blockquote className="mt-3 line-clamp-[8] whitespace-pre-line text-sm text-slate-600 dark:text-slate-300">{r.text}</blockquote>
+              {r.authorUrl && (
+                <a href={r.authorUrl} target="_blank" rel="noreferrer nofollow" className="mt-auto inline-flex items-center gap-1.5 pt-4 text-sm font-bold text-[var(--p2)] hover:underline dark:text-[var(--p1)]">
+                  <GoogleG size={14} /> Read on Google <ExternalLink size={13} />
+                </a>
+              )}
             </figure>
           ))}
         </div>

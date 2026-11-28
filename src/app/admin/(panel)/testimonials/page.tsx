@@ -12,9 +12,9 @@ export default function TestimonialsAdminPage() {
     <ResourcePage
       resource="testimonials"
       module="settings"
-      title="Testimonials"
-      subtitle="Add patient testimonial links (Google review, YouTube video, Instagram or Facebook post) and their words. Published testimonials appear on the public website."
-      createLabel="Add Testimonial"
+      title="Reviews & Testimonials"
+      subtitle="Import your Google reviews here: open your clinic on Google Maps, copy each review's name, stars, date and text, and paste the review's share link. Google reviews show on the website as Google review cards. Only 4★ and 5★ reviews are shown publicly."
+      createLabel="Add Google Review"
       fixedFilters={{}}
       filters={[
         { key: "isActive", label: "Visibility", options: [{ value: "true", label: "Published" }, { value: "false", label: "Hidden" }] },
@@ -22,13 +22,13 @@ export default function TestimonialsAdminPage() {
       ]}
       headerActions={<Link href="/#testimonials" target="_blank" className="btn-ghost"><ExternalLink size={15} /> View on website</Link>}
       fields={[
-        { key: "patientName", label: "Patient Name", required: true, placeholder: "e.g. Priya S." },
+        { key: "patientName", label: "Reviewer Name", required: true, placeholder: "Name as shown on Google, e.g. Priya Sharma" },
         { key: "treatment", label: "Treatment (optional)", placeholder: "e.g. Root Canal" },
         {
           key: "link",
-          label: "Testimonial Link",
+          label: "Review Link",
           span: 2,
-          placeholder: "https://… (Google review, YouTube, Instagram, Facebook)",
+          placeholder: "Google review share link (or a YouTube / Instagram / Facebook link)",
           render: (r: Row) =>
             r.link ? (
               <a href={String(r.link)} target="_blank" rel="noreferrer" className="flex min-w-[170px] items-center gap-2 text-[var(--p2)] hover:underline dark:text-[var(--p1)]">
@@ -41,7 +41,8 @@ export default function TestimonialsAdminPage() {
               </a>
             ) : <span className="text-xs text-slate-400">—</span>,
         },
-        { key: "quote", label: "Patient's Words", type: "textarea", span: 2, placeholder: "What the patient said about their visit", hideInTable: true },
+        { key: "quote", label: "Review Text", type: "textarea", span: 2, placeholder: "Paste the review text exactly as written on Google", hideInTable: true },
+        { key: "reviewDate", label: "Review Date", type: "date" },
         {
           key: "rating",
           label: "Rating",
