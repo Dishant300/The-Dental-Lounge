@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import {
   LayoutDashboard, Users, CalendarDays, Stethoscope, ClipboardList, Receipt, Calculator, FileSignature, Boxes, TrendingDown,
@@ -77,6 +77,10 @@ const GROUPS: { id: string; label: string; items: Item[] }[] = [
   },
 ];
 
+/** Pages that stay available when the clinic bought the public website only (no clinic management panel). */
+const WEBSITE_ONLY_PAGES = ["/admin/appointments", "/admin/testimonials", "/admin/education", "/admin/users", "/admin/roles", "/admin/settings", "/admin/clone"];
+const websitePageAllowed = (path: string) => WEBSITE_ONLY_PAGES.some((h) => path === h || path.startsWith(`${h}/`));
+
 type Appt = { id: number; patientName: string; phone?: string | null; date: string; time: string; treatmentType: string | null; createdAt: string };
 const COLLAPSE_KEY = "sadc-menu-collapsed";
 const MINI_KEY = "sadc-sidebar-mini";
@@ -84,6 +88,8 @@ const MINI_KEY = "sadc-sidebar-mini";
 export function AdminShell({ children }: { children: ReactNode }) {
   const { user, can, clinic, toast, openWhatsAppModal } = useAdmin();
   const pathname = usePathname();
+  const router = useRouter();
+  const websiteOnly = clinic.websiteMode === "website-only";
   const [open, setOpen] = useState(false);
   const [bell, setBell] = useState(false);
   const [unread, setUnread] = useState<Appt[]>([]);
@@ -184,7 +190,14 @@ export function AdminShell({ children }: { children: ReactNode }) {
 
   const isActive = (href: string) => (href === "/admin" ? pathname === "/admin" : pathname.startsWith(href));
   const q = query.trim().toLowerCase();
-  const groups = GROUPS.map((g) => ({ ...g, items: g.items.filter((n) => (n.module === "superadmin" ? user.isSuperAdmin : can(n.module)) && (!q || n.label.toLowerCase().includes(q))) })).filter((g) => g.items.length);
+  const visible = (n: Item) => (n.module === "superadmin" ? user.isSuperAdmin : can(n.module)) && (!websiteOnly || websitePageAllowed(n.href));
+  const groups = GROUPS.map((g) => ({ ...g, items: g.items.filter((n) => visible(n) && (!q || n.label.toLowerCase().includes(q))) })).filter((g) => g.items.length);
+  const firstWebsitePage = GROUPS.flatMap((g) => g.items).find(visible)?.href;
+  const pageBlocked = websiteOnly && !websitePageAllowed(pathname);
+  // The clinic dashboard has no use without the management panel, so open the first website tool instead.
+  useEffect(() => {
+    if (websiteOnly && pathname === "/admin" && firstWebsitePage) router.replace(firstWebsitePage);
+  }, [websiteOnly, pathname, firstWebsitePage, router]);
 
   const renderSidebar = (isMini: boolean, mobile: boolean) => (
     <aside
@@ -422,7 +435,18 @@ export function AdminShell({ children }: { children: ReactNode }) {
             </div>
           </div>
         </header>
-        <main className="min-w-0 flex-1 overflow-x-hidden p-3 sm:p-6">{children}</main>
+        <main className="min-w-0 flex-1 overflow-x-hidden p-3 sm:p-6">
+          {pageBlocked ? (
+            <div className="card mx-auto mt-10 max-w-lg p-8 text-center">
+              <Globe size={36} className="mx-auto text-[var(--p1)]" />
+              <h2 className="mt-3 text-lg font-black">Website-only plan</h2>
+              <p className="mt-2 text-sm text-slate-500">This clinic uses the public website only, so clinic management tools such as patients, EMR, billing and inventory are switched off. You can still manage online bookings, testimonials, patient education videos and website settings.</p>
+              {firstWebsitePage && <Link href={firstWebsitePage} className="btn-primary mt-5">Open website tools</Link>}
+            </div>
+          ) : (
+            children
+          )}
+        </main>
       </div>
     </div>
   );

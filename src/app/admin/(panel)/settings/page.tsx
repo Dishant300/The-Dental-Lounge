@@ -235,7 +235,7 @@ export default function SettingsPage() {
                 )}
               </div>
               <GoogleReviewsSettings clinic={clinic} editable={editable} onChange={(patch) => setClinic({ ...clinic, ...patch })} />
-              {choice("websiteMode", "Client Product", [["website-panel", "Website + Backend Panel"], ["panel-only", "Only Backend Panel"]])}
+              {choice("websiteMode", "Client Product", [["website-panel", "Website + Backend Panel"], ["panel-only", "Only Backend Panel"], ["website-only", "Only Website"]])}
               {choice("websiteDesign", "Front Website Design", [["vibrant", "Vibrant Gradient"], ["serene", "Serene & Clinical"], ["editorial", "Editorial / Premium"]])}
             </div>
             <p className="mt-4 text-xs text-slate-500">Changing the clinic name, doctor name, address, phone or other contact details also updates them inside your custom WhatsApp templates, doctor bio, tagline and saved campaign messages.</p>

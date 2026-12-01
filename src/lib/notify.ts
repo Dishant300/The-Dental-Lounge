@@ -19,7 +19,7 @@ export type ClinicInfo = {
   doctorAppointmentMessage: string;
   feedbackMessage: string;
   feedbackUrl: string;
-  websiteMode: "website-panel" | "panel-only";
+  websiteMode: "website-panel" | "panel-only" | "website-only";
   websiteDesign: "vibrant" | "serene" | "editorial";
   phone: string;
   whatsapp: string;
