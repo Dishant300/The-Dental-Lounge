@@ -177,6 +177,7 @@ export function ResourcePage(cfg: ResourceConfig) {
   const exportUrl = `/api/${cfg.resource}?${new URLSearchParams({ ...Object.fromEntries(params), format: "csv" })}`;
   const tableFields = cfg.fields.filter((f) => !f.hideInTable && f.type !== "password");
   const pages = Math.max(1, Math.ceil(total / limit));
+  const patientFilterKey = cfg.lookups?.patients ? cfg.fields.find((f) => f.lookup === "patients")?.key : undefined;
 
   const renderCell = (f: Field, r: Row) => {
     if (f.render) return f.render(r, lookups);
@@ -292,6 +293,19 @@ export function ResourcePage(cfg: ResourceConfig) {
           <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
           <input className="input !pl-9" placeholder="Search…" value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} />
         </div>
+        {patientFilterKey && !cfg.fixedFilters?.[patientFilterKey] && (
+          <PatientSearchField
+            className="w-full min-w-0 sm:w-64"
+            value={filters[patientFilterKey] ?? ""}
+            patients={(lookupRows.patients as SearchPatient[] | undefined) ?? undefined}
+            emptyLabel="All Patients"
+            placeholder="Filter by patient…"
+            allowCreate={false}
+            showLookupButton={false}
+            ariaLabel="Filter by patient"
+            onChange={(pid) => { setFilters((s) => ({ ...s, [patientFilterKey]: pid })); setPage(1); }}
+          />
+        )}
         {cfg.filters?.map((fl) => (
           <select key={fl.key} className="input min-w-0 flex-1 sm:!w-auto sm:flex-none" value={filters[fl.key] ?? ""} onChange={(e) => { setFilters((s) => ({ ...s, [fl.key]: e.target.value })); setPage(1); }}>
             <option value="">All {fl.label}</option>

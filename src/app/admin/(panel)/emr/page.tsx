@@ -7,6 +7,7 @@ import { ResourcePage } from "@/components/admin/ResourcePage";
 import { ProgressNotesView } from "@/components/admin/ProgressNotesView";
 import { api, useAdmin } from "@/components/admin/context";
 import { RxBuilder } from "@/components/admin/RxBuilder";
+import { DentistSelect } from "@/components/admin/DentistSelect";
 import { todayStr } from "@/lib/utils";
 import { closeAppointmentWhatsApp, reserveAppointmentWhatsApp, sendAppointmentWhatsApp, type WhatsAppReservation } from "@/components/admin/appointment-whatsapp";
 
@@ -176,7 +177,7 @@ export default function EmrPage() {
         { key: "status", label: "Status", type: "select", options: ["planned", "in-progress", "completed"], default: "completed", badge: true },
         { key: "followUpDate", label: "Follow-up date — schedules an appointment", type: "date", placeholder: "Choose date to auto-schedule" },
         { key: "followUpTime", label: "Follow-up time", type: "time", default: "10:00", hideInTable: true },
-        { key: "dentist", label: "Dentist", default: clinic.doctor, hideInTable: true },
+        { key: "dentist", label: "Dentist", default: clinic.doctor, renderInput: (v, set) => <DentistSelect value={v} onChange={set} /> },
       ]}
         />
       )}

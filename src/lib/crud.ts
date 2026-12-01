@@ -1,8 +1,9 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { and, asc, desc, eq, gte, ilike, lte, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, gte, ilike, inArray, lte, or, sql, type SQL } from "drizzle-orm";
 import { getTableColumns } from "drizzle-orm";
 import type { PgColumn } from "drizzle-orm/pg-core";
 import { db } from "@/db";
+import { patients } from "@/db/schema";
 import { HttpError } from "@/lib/auth";
 import { RESOURCES, type ResourceDef, type Row } from "@/lib/resources";
 import { resolveDateRange } from "@/lib/utils";
@@ -90,7 +91,24 @@ export async function listResource(name: string, sp: URLSearchParams) {
 
   const q = sp.get("q")?.trim();
   if (q) {
-    const parts = def.search.filter((c) => cols[c]).map((c) => ilike(table[c], `%${q}%`));
+    const parts: SQL[] = def.search.filter((c) => cols[c]).map((c) => ilike(table[c], `%${q}%`));
+    // Records linked to a patient (EMR, invoices, quotes, consents…) are also found by the patient's name, phone or ID.
+    if (name !== "patients" && cols.patientId) {
+      const like = `%${q}%`;
+      const matching = db
+        .select({ id: patients.id })
+        .from(patients)
+        .where(
+          or(
+            ilike(patients.firstName, like),
+            ilike(patients.lastName, like),
+            ilike(sql`${patients.firstName} || ' ' || coalesce(${patients.lastName}, '')`, like),
+            ilike(patients.phone, like),
+            ilike(patients.patientCode, like),
+          ),
+        );
+      parts.push(inArray(table.patientId, matching));
+    }
     if (parts.length) conds.push(or(...parts)!);
   }
 
