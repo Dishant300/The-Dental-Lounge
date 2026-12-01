@@ -5,15 +5,27 @@ import { api } from "@/components/admin/context";
 
 export type DentistOption = { name: string; kind: "admin" | "dentist" };
 
-let cache: Promise<DentistOption[]> | null = null;
+// Short-lived cache: dedupes the burst of requests when several dropdowns mount together,
+// but expires quickly so role changes (e.g. adding the Dentist role to a user) show up right away.
+let cache: { at: number; list: Promise<DentistOption[]> } | null = null;
+const CACHE_MS = 5_000;
+
+function loadDentists() {
+  if (!cache || Date.now() - cache.at > CACHE_MS) {
+    const list = api<{ dentists: DentistOption[] }>("/api/dentists", { cache: "no-store" }).then((d) => d.dentists);
+    const entry = { at: Date.now(), list };
+    list.catch(() => { if (cache === entry) cache = null; });
+    cache = entry;
+  }
+  return cache.list;
+}
 
 /** Users holding the Dentist role, shared by every dentist dropdown. */
 export function useDentists() {
   const [list, setList] = useState<DentistOption[]>([]);
   useEffect(() => {
     let alive = true;
-    cache ??= api<{ dentists: DentistOption[] }>("/api/dentists").then((d) => d.dentists).catch((e) => { cache = null; throw e; });
-    cache.then((d) => { if (alive) setList(d); }).catch(() => {});
+    loadDentists().then((d) => { if (alive) setList(d); }).catch(() => {});
     return () => { alive = false; };
   }, []);
   return list;
