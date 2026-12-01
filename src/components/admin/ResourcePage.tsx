@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { Plus, Upload, Download, Pencil, Trash2, Search, RefreshCw, FileDown } from "lucide-react";
 import { api, useAdmin, downloadFile } from "@/components/admin/context";
 import { Badge, DaysFilter, Modal, PageHeader, fmtDate } from "@/components/admin/ui";
+import { MultiSelect } from "@/components/admin/MultiSelect";
 import { PatientSearchField, type SearchPatient } from "@/components/admin/PatientSearchField";
 import { formatINR } from "@/lib/utils";
 
@@ -12,7 +13,7 @@ export type Option = { value: string | number; label: string };
 export type Field = {
   key: string;
   label: string;
-  type?: "text" | "number" | "date" | "select" | "textarea" | "boolean" | "email" | "tel" | "time" | "password" | "money" | "items" | "custom";
+  type?: "text" | "number" | "date" | "select" | "multiselect" | "textarea" | "boolean" | "email" | "tel" | "time" | "password" | "money" | "items" | "custom";
   options?: (string | Option)[];
   lookup?: string;
   required?: boolean;
@@ -133,7 +134,7 @@ export function ResourcePage(cfg: ResourceConfig) {
   }, [cfg.autoCreate, cfg.fields]);
   const openEdit = (r: Row) => {
     const f: Record<string, unknown> = {};
-    cfg.fields.forEach((fl) => { if (!fl.hideInForm && fl.type !== "password") f[fl.key] = r[fl.key] ?? (fl.type === "boolean" ? false : ""); });
+    cfg.fields.forEach((fl) => { if (!fl.hideInForm && fl.type !== "password") f[fl.key] = r[fl.key] ?? (fl.type === "boolean" ? false : fl.type === "multiselect" ? [] : ""); });
     setForm(f); setEditing(r); setModal("form");
   };
 
@@ -182,6 +183,11 @@ export function ResourcePage(cfg: ResourceConfig) {
   const renderCell = (f: Field, r: Row) => {
     if (f.render) return f.render(r, lookups);
     const v = r[f.key];
+    if (f.type === "multiselect") {
+      const ids = Array.isArray(v) ? v : v ? [v] : [];
+      const names = ids.map((x) => (f.lookup ? lookups[f.lookup]?.get(Number(x)) ?? `#${x}` : String(x)));
+      return names.length ? names.join(", ") : "-";
+    }
     if (f.lookup) return lookups[f.lookup]?.get(Number(v)) ?? (v ? `#${v}` : "-");
     if (f.badge) return <Badge value={v} />;
     if (f.type === "boolean") return v ? <span className="text-emerald-500 font-bold">Yes</span> : <span className="text-slate-400">No</span>;
@@ -222,6 +228,8 @@ export function ResourcePage(cfg: ResourceConfig) {
             {opts.map((o) => <option key={String(o.value)} value={String(o.value)}>{o.label}</option>)}
           </select>
         );
+      case "multiselect":
+        return <MultiSelect options={opts} value={v} required={f.required} onChange={(vals) => set(vals)} />;
       case "textarea":
         return <textarea className="input" rows={3} required={f.required} value={String(v ?? "")} onChange={(e) => set(e.target.value)} placeholder={f.placeholder} />;
       case "boolean":

@@ -1,6 +1,6 @@
 import { createHmac, randomBytes, scryptSync, timingSafeEqual } from "crypto";
 import { headers } from "next/headers";
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import { users, roles } from "@/db/schema";
 
@@ -53,6 +53,7 @@ export type SessionUser = {
   name: string;
   email: string;
   roleId: number | null;
+  roleIds: number[];
   roleName: string;
   isSuperAdmin: boolean;
   permissions: Record<string, string[]>;
@@ -72,6 +73,13 @@ async function readTokens(): Promise<string[]> {
   return out;
 }
 
+/** Role ids assigned to a user (multi-role), falling back to the legacy single roleId. */
+export function userRoleIds(user: { roleId: number | null; roleIds?: unknown }): number[] {
+  const list = Array.isArray(user.roleIds) ? user.roleIds.map(Number).filter((n) => Number.isInteger(n) && n > 0) : [];
+  if (!list.length && user.roleId) list.push(user.roleId);
+  return [...new Set(list)];
+}
+
 export async function getSession(): Promise<SessionUser | null> {
   let uid: number | null = null;
   for (const t of await readTokens()) {
@@ -83,11 +91,21 @@ export async function getSession(): Promise<SessionUser | null> {
   if (!user || !user.isActive) return null;
   let roleName = "No role";
   let permissions: Record<string, string[]> = {};
-  if (user.roleId) {
-    const [role] = await db.select().from(roles).where(eq(roles.id, user.roleId));
-    if (role) {
-      roleName = role.name;
-      permissions = role.permissions ?? {};
+  const ids = userRoleIds(user);
+  if (ids.length) {
+    const found = await db.select().from(roles).where(inArray(roles.id, ids));
+    const assigned = ids.map((id) => found.find((r) => r.id === id)).filter((r): r is (typeof found)[number] => !!r);
+    if (assigned.length) {
+      roleName = assigned.map((r) => r.name).join(", ");
+      // A user with several roles gets every action any of their roles allows.
+      const merged: Record<string, Set<string>> = {};
+      for (const r of assigned) {
+        for (const [mod, acts] of Object.entries(r.permissions ?? {})) {
+          merged[mod] ??= new Set();
+          for (const a of acts ?? []) merged[mod].add(a);
+        }
+      }
+      permissions = Object.fromEntries(Object.entries(merged).map(([m, set]) => [m, [...set]]));
     }
   }
   if (user.isSuperAdmin) {
@@ -99,6 +117,7 @@ export async function getSession(): Promise<SessionUser | null> {
     name: user.name,
     email: user.email,
     roleId: user.roleId,
+    roleIds: ids,
     roleName,
     isSuperAdmin: user.isSuperAdmin,
     permissions,

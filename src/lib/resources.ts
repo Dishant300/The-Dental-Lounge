@@ -124,6 +124,19 @@ export const RESOURCES: Record<string, ResourceDef> = {
       if (pw) row.passwordHash = hashPassword(pw);
       else if (mode === "create") row.passwordHash = hashPassword("Welcome@123");
       delete row.isSuperAdmin;
+      // Multi-role: keep roleIds as a clean id list and mirror the first one into roleId.
+      if ("roleIds" in row) {
+        let ids = row.roleIds;
+        if (typeof ids === "string") {
+          const str = ids; try { ids = JSON.parse(str); } catch { ids = str.split(/[,;|]/); }
+        }
+        const list = [...new Set((Array.isArray(ids) ? ids : ids == null || ids === "" ? [] : [ids]).map(Number).filter((n) => Number.isInteger(n) && n > 0))];
+        row.roleIds = list;
+        row.roleId = list[0] ?? null;
+      } else if ("roleId" in row) {
+        const id = Number(row.roleId);
+        row.roleIds = Number.isInteger(id) && id > 0 ? [id] : [];
+      }
       return row;
     },
   },

@@ -25,6 +25,8 @@ export const users = pgTable("users", {
   passwordHash: text("password_hash").notNull(),
   phone: text("phone"),
   roleId: integer("role_id"),
+  /** All roles assigned to the user; permissions are combined. roleId mirrors the first one. */
+  roleIds: jsonb("role_ids").$type<number[]>().notNull().default([]),
   isSuperAdmin: boolean("is_super_admin").default(false).notNull(),
   isActive: boolean("is_active").default(true).notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
