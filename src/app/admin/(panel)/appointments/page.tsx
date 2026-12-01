@@ -8,6 +8,7 @@ import { ResourcePage, type Row } from "@/components/admin/ResourcePage";
 import { SendNotification } from "@/components/admin/SendNotification";
 import { PatientLookupModal } from "@/components/admin/PatientLookupModal";
 import { PatientSearchField } from "@/components/admin/PatientSearchField";
+import { DentistSelect } from "@/components/admin/DentistSelect";
 import { Badge, Modal, PageHeader } from "@/components/admin/ui";
 import { addDays, todayStr } from "@/lib/utils";
 import { closeAppointmentWhatsApp, reserveAppointmentWhatsApp, sendAppointmentWhatsApp, type AppointmentMessagePurpose, type WhatsAppReservation } from "@/components/admin/appointment-whatsapp";
@@ -509,6 +510,10 @@ export default function AppointmentsPage() {
             {fld("phone", "Phone", "tel")}
             {fld("email", "Email", "email")}
             {fld("treatmentType", "Treatment", "select", [])}
+            <div className="min-w-0">
+              <label className="label">Dentist</label>
+              <DentistSelect value={modal.form.dentist} onChange={(v) => setModal((m) => (m ? { ...m, form: { ...m.form, dentist: v } } : m))} />
+            </div>
             {fld("status", "Status", "select", STATUSES)}
             {fld("source", "Source", "select", ["walk-in", "phone", "online", "follow-up"])}
             {fld("notes", "Notes", "textarea")}
@@ -594,7 +599,7 @@ function ListTab() {
         { key: "phone", label: "Phone", type: "tel" },
         { key: "email", label: "Email", type: "email", hideInTable: true },
         { key: "treatmentType", label: "Treatment" },
-        { key: "dentist", label: "Dentist", default: clinic.doctor, hideInTable: true },
+        { key: "dentist", label: "Dentist", default: clinic.doctor, hideInTable: true, renderInput: (v, set) => <DentistSelect value={v} onChange={set} /> },
         { key: "status", label: "Status", type: "select", options: STATUSES, default: "confirmed", render: (r) => <Badge value={r.status} /> },
         { key: "source", label: "Source", type: "select", options: ["walk-in", "phone", "online", "follow-up"], default: "walk-in", badge: true },
         { key: "notes", label: "Notes", type: "textarea", hideInTable: true },
