@@ -31,7 +31,7 @@ export async function GET() {
       seen.add(key);
       return true;
     });
-    return Response.json({ dentists });
+    return Response.json({ dentists }, { headers: { "Cache-Control": "no-store" } });
   } catch (e) {
     return handleError(e);
   }
