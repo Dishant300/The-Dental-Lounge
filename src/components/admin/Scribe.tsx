@@ -35,8 +35,16 @@ export const SCRIBE_LANGS = [
   { value: "hi-IN", label: "Hindi" },
   { value: "gu-IN", label: "Gujarati" },
   { value: "mr-IN", label: "Marathi" },
+  { value: "pa-IN", label: "Punjabi" },
+  { value: "bn-IN", label: "Bengali" },
+  { value: "ta-IN", label: "Tamil" },
+  { value: "te-IN", label: "Telugu" },
+  { value: "kn-IN", label: "Kannada" },
+  { value: "ml-IN", label: "Malayalam" },
+  { value: "ur-IN", label: "Urdu" },
   { value: "en-US", label: "English (US)" },
 ];
+const isEnglish = (lang: string) => lang.toLowerCase().startsWith("en");
 const LANG_KEY = "scribe-lang";
 
 const LANG_EVENT = "scribe-lang-change";
@@ -171,10 +179,30 @@ export function DictationField({
   const text = String(value ?? "");
   const textRef = useRef(text);
   useEffect(() => { textRef.current = text; }, [text]);
-  const sp = useSpeech((t) => {
+  const [translating, setTranslating] = useState(0);
+  const [tError, setTError] = useState("");
+  // Phrases are translated in order, one after another, so the note keeps its sequence.
+  const queue = useRef<Promise<void>>(Promise.resolve());
+  const appendText = (t: string) => {
     const next = joinText(textRef.current, t);
     textRef.current = next;
     onChange(next);
+  };
+  const sp = useSpeech((t) => {
+    if (isEnglish(lang)) return appendText(t);
+    setTranslating((n) => n + 1);
+    queue.current = queue.current.then(async () => {
+      try {
+        const r = await api<{ english: string }>("/api/scribe", { method: "POST", json: { transcript: t, mode: "translate" } });
+        setTError("");
+        appendText(r.english?.trim() || t);
+      } catch {
+        setTError("Could not translate to English — original words were added instead.");
+        appendText(t);
+      } finally {
+        setTranslating((n) => n - 1);
+      }
+    });
   }, lang);
   const shown = sp.listening && sp.interim ? joinText(text, sp.interim) : text;
 
@@ -200,7 +228,9 @@ export function DictationField({
         )}
         {mic}
       </div>
-      {sp.listening && <p className="mt-1 text-[11px] font-semibold text-rose-500">● Listening… tap the mic to stop</p>}
+      {sp.listening && <p className="mt-1 text-[11px] font-semibold text-rose-500">● Listening… tap the mic to stop{!isEnglish(lang) && " — words are added in English"}</p>}
+      {translating > 0 && <p className="mt-1 flex items-center gap-1 text-[11px] text-slate-500"><Loader2 size={11} className="animate-spin" /> Translating to English…</p>}
+      {tError && <p className="mt-1 text-[11px] text-amber-600">{tError}</p>}
       {sp.error && <p className="mt-1 text-[11px] text-rose-500">{sp.error}</p>}
     </div>
   );
@@ -211,6 +241,7 @@ export function DictationField({
 /* ------------------------------------------------------------------ */
 
 export type ScribeFill = {
+  englishTranscript?: string;
   chiefComplaint?: string;
   diagnosis?: string;
   toothNumbers?: string;
@@ -246,6 +277,7 @@ export function ScribePanel({
   const [transcript, setTranscript] = useState("");
   const [busy, setBusy] = useState(false);
   const [last, setLast] = useState<string[]>([]);
+  const [english, setEnglish] = useState("");
   const sp = useSpeech((t) => setTranscript((prev) => joinText(prev, t)), lang);
 
   async function organize() {
@@ -253,6 +285,7 @@ export function ScribePanel({
     const text = (transcript + (sp.interim ? " " + sp.interim : "")).trim();
     if (!text) return toast("Dictate the visit first", "err");
     setBusy(true);
+    setEnglish("");
     try {
       const existing: Record<string, unknown> = {};
       for (const k of ["chiefComplaint", "diagnosis", "toothNumbers", "treatmentName", "procedureNotes", "prescription"]) existing[k] = form[k];
@@ -281,6 +314,7 @@ export function ScribePanel({
       }
       onApply(patch);
       setLast(filled);
+      setEnglish(r.englishTranscript && r.englishTranscript !== text ? r.englishTranscript : "");
       setTranscript("");
       toast(`Scribe filled: ${filled.join(", ")} — please review before saving`);
     } catch (err) {
@@ -296,7 +330,7 @@ export function ScribePanel({
         <span className="grad grid h-8 w-8 shrink-0 place-items-center rounded-lg text-white"><Sparkles size={15} /></span>
         <div className="min-w-0 flex-1">
           <p className="text-sm font-bold text-slate-900 dark:text-white">Scribe</p>
-          <p className="text-[11px] leading-tight text-slate-600 dark:text-slate-300">Speak the visit — complaint, findings, tooth, procedure, medicines, next visit — then fill the treatment details.</p>
+          <p className="text-[11px] leading-tight text-slate-600 dark:text-slate-300">Speak the visit in any language — complaint, findings, tooth, procedure, medicines, next visit — and Scribe fills the treatment details in English.</p>
         </div>
         <select className="input !w-auto !py-1 text-xs" aria-label="Dictation language" value={lang} onChange={(e) => setLang(e.target.value)} disabled={sp.listening}>
           {SCRIBE_LANGS.map((l) => <option key={l.value} value={l.value}>{l.label}</option>)}
@@ -335,6 +369,12 @@ export function ScribePanel({
         )}
         {last.length > 0 && <span className="text-[11px] text-emerald-600 dark:text-emerald-400">✓ Filled {last.join(", ")}</span>}
       </div>
+      {english && (
+        <div className="mt-2 rounded-xl border border-slate-200 bg-white/70 p-2 text-xs text-slate-700 dark:border-slate-700 dark:bg-slate-900/50 dark:text-slate-200">
+          <p className="mb-0.5 text-[10px] font-bold uppercase tracking-wide text-slate-500">English translation</p>
+          {english}
+        </div>
+      )}
     </div>
   );
 }
