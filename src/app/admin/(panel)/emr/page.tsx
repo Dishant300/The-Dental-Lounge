@@ -8,6 +8,7 @@ import { ProgressNotesView } from "@/components/admin/ProgressNotesView";
 import { api, useAdmin } from "@/components/admin/context";
 import { RxBuilder } from "@/components/admin/RxBuilder";
 import { DentistSelect } from "@/components/admin/DentistSelect";
+import { DictationField, ScribePanel } from "@/components/admin/Scribe";
 import { todayStr } from "@/lib/utils";
 import { closeAppointmentWhatsApp, reserveAppointmentWhatsApp, sendAppointmentWhatsApp, type WhatsAppReservation } from "@/components/admin/appointment-whatsapp";
 
@@ -164,14 +165,15 @@ export default function EmrPage() {
         treatments: { resource: "treatments", label: (r) => String(r.name), sub: (r) => `₹${r.price}` },
       }}
       fields={[
+        { key: "scribe", label: "Voice Scribe", type: "custom", span: 2, hideInTable: true, renderInput: (_v, _set, form, patch) => <ScribePanel form={form} onApply={patch} /> },
         { key: "date", label: "Date", type: "date", required: true, default: () => todayStr() },
         { key: "patientId", label: "Patient", type: "select", lookup: "patients", required: true },
         { key: "treatmentId", label: "Treatment (catalog)", type: "select", lookup: "treatments", hideInTable: true },
         { key: "treatmentName", label: "Procedure", required: true },
         { key: "toothNumbers", label: "Tooth No(s)", placeholder: "e.g. 16, 26 (FDI)" },
-        { key: "chiefComplaint", label: "Chief Complaint", hideInTable: true },
-        { key: "diagnosis", label: "Diagnosis" },
-        { key: "procedureNotes", label: "Procedure Notes", type: "textarea", hideInTable: true },
+        { key: "chiefComplaint", label: "Chief Complaint", hideInTable: true, renderInput: (v, set) => <DictationField value={v} onChange={set} ariaLabel="Chief Complaint" /> },
+        { key: "diagnosis", label: "Diagnosis", renderInput: (v, set) => <DictationField value={v} onChange={set} ariaLabel="Diagnosis" /> },
+        { key: "procedureNotes", label: "Procedure Notes (progress note) — tap the mic to dictate", type: "textarea", hideInTable: true, renderInput: (v, set) => <DictationField value={v} onChange={set} multiline rows={4} ariaLabel="Procedure Notes" placeholder="Type or dictate what was done this visit…" /> },
         { key: "prescription", label: "Prescription (Rx) — with allergy & interaction alerts", type: "textarea", hideInTable: true, renderInput: (v, set, form) => <RxBuilder value={String(v ?? "")} onChange={set} patientId={form.patientId} treatmentId={form.treatmentId} /> },
         { key: "cost", label: "Cost", type: "money" },
         { key: "status", label: "Status", type: "select", options: ["planned", "in-progress", "completed"], default: "completed", badge: true },

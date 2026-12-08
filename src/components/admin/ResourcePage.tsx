@@ -21,7 +21,7 @@ export type Field = {
   hideInTable?: boolean;
   hideInForm?: boolean;
   render?: (row: Row, lookups: Record<string, Map<number, string>>) => ReactNode;
-  renderInput?: (value: unknown, set: (v: unknown) => void, form: Record<string, unknown>) => ReactNode;
+  renderInput?: (value: unknown, set: (v: unknown) => void, form: Record<string, unknown>, patch: (values: Record<string, unknown>) => void) => ReactNode;
   default?: unknown;
   badge?: boolean;
   placeholder?: string;
@@ -207,7 +207,16 @@ export function ResourcePage(cfg: ResourceConfig) {
         return patch ? { ...next, ...patch } : next;
       });
     const opts = (f.lookup ? lookupOpts[f.lookup] ?? [] : f.options ?? []).map((o) => (typeof o === "string" ? { value: o, label: o } : o));
-    if (f.renderInput) return f.renderInput(v, set, form);
+    const patch = (values: Record<string, unknown>) =>
+      setForm((s) => {
+        let next = { ...s, ...values };
+        for (const [k, val] of Object.entries(values)) {
+          const extra = cfg.onFieldChange?.(k, val, next, lookupRows);
+          if (extra) next = { ...next, ...extra, ...values };
+        }
+        return next;
+      });
+    if (f.renderInput) return f.renderInput(v, set, form, patch);
     if (f.lookup === "patients") {
       return (
         <PatientSearchField
