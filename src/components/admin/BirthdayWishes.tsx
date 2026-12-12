@@ -56,7 +56,7 @@ function readThemeColors() {
   return [cs.getPropertyValue("--p1").trim() || "#0ea5e9", cs.getPropertyValue("--p2").trim() || "#6366f1"];
 }
 
-function BirthdayCard({ patient, clinic, canvasRef }: { patient: BirthdayRow; clinic: ClinicInfo; canvasRef: React.RefObject<HTMLCanvasElement | null> }) {
+function BirthdayCard({ patient, clinic, canvasRef, onRendered }: { patient: BirthdayRow; clinic: ClinicInfo; canvasRef: React.RefObject<HTMLCanvasElement | null>; onRendered?: (png: Blob | null) => void }) {
   const [logo, setLogo] = useState<HTMLImageElement | null>(null);
   useEffect(() => {
     const img = new window.Image();
@@ -159,7 +159,8 @@ function BirthdayCard({ patient, clinic, canvasRef }: { patient: BirthdayRow; cl
     ctx.fillStyle = c2;
     fit(clinic.name, W - 260, 34, "700");
     ctx.fillText(clinic.name, W / 2, 958);
-  }, [canvasRef, clinic, logo, patient]);
+    canvas.toBlob((b) => onRendered?.(b), "image/png");
+  }, [canvasRef, clinic, logo, patient, onRendered]);
 
   useEffect(() => { draw(); }, [draw]);
   return <canvas ref={canvasRef} className="block h-auto w-full rounded-2xl border border-slate-200 shadow-lg dark:border-slate-700" aria-label="Birthday greeting card preview" />;
@@ -174,6 +175,12 @@ function BirthdayComposer({ patient, onClose, onSent }: { patient: BirthdayRow; 
   const render = useCallback((tpl: string) => birthdayText(patient, clinic, tpl), [patient, clinic]);
   const [message, setMessage] = useState(() => render(savedTemplate));
   const [busy, setBusy] = useState(false);
+  // The finished card as PNG, ready before the click so it can be shared / copied without losing the user gesture.
+  const [cardPng, setCardPng] = useState<Blob | null>(null);
+  const [cloudApi, setCloudApi] = useState(false);
+  useEffect(() => {
+    api<{ cloudApi: boolean }>("/api/patients/birthday").then((r) => setCloudApi(Boolean(r.cloudApi))).catch(() => {});
+  }, []);
 
   const choose = (id: string) => {
     setPreset(id);
@@ -189,14 +196,52 @@ function BirthdayComposer({ patient, onClose, onSent }: { patient: BirthdayRow; 
     new Promise<Blob | null>((resolve) => (canvasRef.current ? canvasRef.current.toBlob(resolve, "image/png") : resolve(null)));
   const fileName = `birthday-${patient.firstName.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.png`;
 
+  const cardFile = () => (cardPng ? new File([cardPng], fileName, { type: "image/png" }) : null);
+  const isMobile = () => typeof window !== "undefined" && window.matchMedia?.("(pointer: coarse)").matches;
+  const logShared = () => api("/api/patients/birthday", { method: "POST", json: { patientId: patient.id, message, logOnly: true } }).then(onSent).catch(() => {});
+
+  /** Puts the card on the clipboard so it can be pasted straight into the WhatsApp chat. */
+  async function copyCardImage() {
+    if (!cardPng || typeof ClipboardItem === "undefined" || !navigator.clipboard?.write) return false;
+    try {
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": cardPng })]);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   async function sendWhatsApp() {
     if (!patient.phone?.trim()) return toast("No mobile number saved for this patient", "err");
+
+    // Phones without the WhatsApp Cloud API: the share sheet is the only way to send the card and the message together.
+    const file = cardFile();
+    if (!cloudApi && isMobile() && file && navigator.canShare?.({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file], text: message, title: `Happy Birthday ${patient.firstName}` });
+        toast("Birthday card & wish shared 🎉");
+        logShared();
+        onClose();
+      } catch (e) {
+        if ((e as Error)?.name !== "AbortError") toast("Could not open the share sheet — use Download Card instead", "err");
+      }
+      return;
+    }
+
+    // Computers: copy the card so it can be pasted into the chat that opens with the message ready.
+    const copied = cloudApi ? false : await copyCardImage();
     const reservation = reserveAppointmentWhatsApp(patient.phone, null, "feedback");
     setBusy(true);
     try {
-      const r = await api<{ results: WhatsAppTargetResult[] }>("/api/patients/birthday", { method: "POST", json: { patientId: patient.id, message } });
+      const card = canvasRef.current?.toDataURL("image/jpeg", 0.9);
+      const r = await api<{ results: WhatsAppTargetResult[] }>("/api/patients/birthday", { method: "POST", json: { patientId: patient.id, message, card } });
       const { items, sent, blocked } = deliverAppointmentWhatsApp(reservation, r.results);
-      toast(sent ? "Birthday wish sent on WhatsApp 🎉" : "WhatsApp opened with your birthday wish 🎂");
+      if (sent) toast("Birthday card & wish sent on WhatsApp 🎉");
+      else {
+        const pasted = copied || (await copyCardImage());
+        if (pasted) toast("WhatsApp opened — the card image is copied, press Ctrl+V (⌘V on Mac) in the chat to attach it, then send 🎂");
+        else { downloadCard(); toast("WhatsApp opened — the card was downloaded, attach it in the chat and send 🎂"); }
+      }
       if (blocked || !sent) openWhatsAppModal({ title: "Birthday Wish", subtitle: `${fullName(patient)} · ${whenLabel(patient)}`, items });
       onSent();
       onClose();
@@ -245,9 +290,10 @@ function BirthdayComposer({ patient, onClose, onSent }: { patient: BirthdayRow; 
     <Modal open onClose={onClose} title={`🎂 Birthday Wish – ${fullName(patient)}`} wide>
       <div className="grid gap-5 lg:grid-cols-2">
         <div className="space-y-3">
-          <BirthdayCard patient={patient} clinic={clinic} canvasRef={canvasRef} />
+          <BirthdayCard patient={patient} clinic={clinic} canvasRef={canvasRef} onRendered={setCardPng} />
           <p className="text-xs text-slate-500">
-            Greeting card with your logo, {clinic.doctor} and {clinic.name}. Use <b>Share Card</b> on your phone to send the card + message to WhatsApp in one go.
+            This card is attached to the wish automatically when you press <b>Send on WhatsApp</b>
+            {cloudApi ? "." : " — on a phone it opens the share sheet with the card and message, on a computer the card is copied so you can paste it into the chat."}
           </p>
           <div className="flex flex-wrap gap-2">
             <button type="button" className="btn-ghost flex-1" onClick={shareCard}><Share2 size={16} /> Share Card</button>

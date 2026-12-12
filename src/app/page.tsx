@@ -8,6 +8,7 @@ import { testimonials, treatments } from "@/db/schema";
 import { getAllSettings, isWebsiteEnabled } from "@/lib/settings";
 import { formatINR } from "@/lib/utils";
 import { mapEmbedUrl, mapLink } from "@/lib/clinic-id";
+import { indianWhatsAppNumber } from "@/lib/phone";
 import { Navbar } from "@/components/site/Navbar";
 import { Footer } from "@/components/site/Footer";
 import { BookingForm } from "@/components/site/BookingForm";
@@ -82,7 +83,7 @@ export default async function HomePage() {
               <Link href="/book" className="btn-primary px-6 py-3 text-base">
                 <CalendarCheck size={18} /> Book Appointment Online
               </Link>
-              <a href={`https://wa.me/${clinic.whatsapp}`} target="_blank" rel="noreferrer" className="btn-ghost px-6 py-3 text-base">
+              <a href={`https://wa.me/${indianWhatsAppNumber(clinic.whatsapp)}`} target="_blank" rel="noreferrer" className="btn-ghost px-6 py-3 text-base">
                 <MessageCircle size={18} className="text-emerald-500" /> WhatsApp Us
               </a>
             </div>

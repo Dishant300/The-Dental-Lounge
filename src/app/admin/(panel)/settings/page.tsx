@@ -185,7 +185,7 @@ export default function SettingsPage() {
               {field("doctorSpecialties", "Doctor Specialties (one per line)", true, true)}
               {field("tagline", "Tagline", true)}
               {field("phone", "Phone")}
-              {field("whatsapp", "WhatsApp Number (with country code, digits only)")}
+              {field("whatsapp", "WhatsApp Number (+91 optional)")}
               {field("email", "Email")}
               {field("gstin", "GSTIN (optional)")}
               {field("address", "Address", true)}
@@ -284,7 +284,7 @@ export default function SettingsPage() {
             </div>
             <div className="card space-y-4 p-4">
               <h4 className="flex items-center gap-2 text-sm font-bold"><MessageCircle size={16} className="text-[var(--p1)]" /> WhatsApp Numbers</h4>
-              {field("whatsapp", "Clinic WhatsApp (digits only)")}
+              {field("whatsapp", "Clinic WhatsApp (+91 optional)")}
               {field("doctorWhatsapp", "Doctor WhatsApp (with country code)")}
               {field("feedbackUrl", "Feedback / Google Review Link")}
               {editable && <button className="btn-primary w-full justify-center" disabled={busy} onClick={() => save("clinic")}><Save size={16} /> Save</button>}
