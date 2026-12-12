@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { CheckCircle2, Copy, ExternalLink, MessageCircle, Stethoscope, User, X } from "lucide-react";
 import type { SessionUser } from "@/lib/auth";
-import type { Action } from "@/lib/permissions";
+import { FINANCE_MODULES, type Action } from "@/lib/permissions";
 import type { ClinicInfo } from "@/lib/notify";
 
 export type WhatsAppDispatchItem = {
@@ -59,7 +59,8 @@ export function AdminProvider({ user, clinic: initialClinic, children }: { user:
   }, []);
 
   const can = useCallback(
-    (module: string, action: Action = "view") => user.isSuperAdmin || (user.permissions[module] ?? []).includes(action),
+    (module: string, action: Action = "view") =>
+      (!FINANCE_MODULES.includes(module) || user.canViewFinance) && (user.isSuperAdmin || (user.permissions[module] ?? []).includes(action)),
     [user],
   );
 

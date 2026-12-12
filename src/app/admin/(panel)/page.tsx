@@ -14,13 +14,14 @@ import { closeAppointmentWhatsApp, reserveAppointmentWhatsApp, sendAppointmentWh
 type Appt = { id: number; patientName: string; phone: string | null; email: string | null; date: string; time: string; treatmentType: string | null; status: string; source: string; isRead: boolean };
 type Data = {
   today: Appt[];
-  kpis: { todayCount: number; unreadBookings: number; patients: number; newPatientsMonth: number; revenueMonth: number; revenuePrevMonth: number; outstanding: number; expensesMonth: number; lowStock: number };
+  kpis: { todayCount: number; unreadBookings: number; patients: number; newPatientsMonth: number; revenueMonth: number | null; revenuePrevMonth: number | null; outstanding: number; expensesMonth: number | null; lowStock: number };
   lowStock: { id: number; name: string; quantity: number; reorderLevel: number; unit: string }[];
   upcoming: Appt[];
   recentOnline: Appt[];
   trend: { date: string; amount: number }[];
   statusMix: { status: string; c: number }[];
   birthdays: BirthdayRow[];
+  canViewFinance?: boolean;
 };
 
 const COLORS = ["#10b981", "#0ea5e9", "#f59e0b", "#ef4444", "#8b5cf6"];
@@ -47,7 +48,8 @@ export default function Dashboard() {
 
   if (!d) return <div className="grid h-96 place-items-center text-slate-400">Loading dashboard…</div>;
   const k = d.kpis;
-  const growth = k.revenuePrevMonth ? Math.round(((k.revenueMonth - k.revenuePrevMonth) / k.revenuePrevMonth) * 100) : 100;
+  const fin = !!d.canViewFinance && k.revenueMonth !== null;
+  const growth = k.revenuePrevMonth ? Math.round((((k.revenueMonth ?? 0) - k.revenuePrevMonth) / k.revenuePrevMonth) * 100) : 100;
   const hour = new Date().getHours();
   const greet = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
 
@@ -59,11 +61,11 @@ export default function Dashboard() {
         <Link href="/" target="_blank" className="btn-ghost"><Globe size={16} /> Website</Link>
       </PageHeader>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className={`grid gap-4 sm:grid-cols-2 ${fin ? "xl:grid-cols-4" : "xl:grid-cols-3"}`}>
         <StatCard accent label="Today's Appointments" value={k.todayCount} sub={`${d.upcoming.length} upcoming this week`} icon={<CalendarDays />} />
-        <StatCard label="Revenue This Month" value={formatINR(k.revenueMonth)} sub={<span className={growth >= 0 ? "text-emerald-500 font-bold" : "text-rose-500 font-bold"}>{growth >= 0 ? <TrendingUp className="inline" size={12} /> : <TrendingDown className="inline" size={12} />} {Math.abs(growth)}% vs last month</span>} icon={<IndianRupee />} />
+        {fin && <StatCard label="Revenue This Month" value={formatINR(k.revenueMonth ?? 0)} sub={<span className={growth >= 0 ? "text-emerald-500 font-bold" : "text-rose-500 font-bold"}>{growth >= 0 ? <TrendingUp className="inline" size={12} /> : <TrendingDown className="inline" size={12} />} {Math.abs(growth)}% vs last month</span>} icon={<IndianRupee />} />}
         <StatCard label="Total Patients" value={k.patients} sub={`+${k.newPatientsMonth} new this month`} icon={<Users />} />
-        <StatCard label="Outstanding Dues" value={formatINR(k.outstanding)} sub={`Expenses this month: ${formatINR(k.expensesMonth)}`} icon={<Wallet />} />
+        <StatCard label="Outstanding Dues" value={formatINR(k.outstanding)} sub={fin ? `Expenses this month: ${formatINR(k.expensesMonth ?? 0)}` : "Unpaid invoice balances"} icon={<Wallet />} />
       </div>
 
       {k.unreadBookings > 0 && (
@@ -75,7 +77,7 @@ export default function Dashboard() {
       )}
 
       <div className="grid gap-6 xl:grid-cols-3">
-        <div className="card p-5 xl:col-span-2">
+        {fin && <div className="card p-5 xl:col-span-2">
           <div className="mb-3 flex items-center justify-between">
             <h3 className="font-bold">Collections – Last 30 Days</h3>
             <Link href="/admin/analytics" className="text-xs font-bold text-[var(--p2)] dark:text-[var(--p1)]">Full analytics →</Link>
@@ -94,8 +96,8 @@ export default function Dashboard() {
               <Area type="monotone" dataKey="amount" stroke="var(--p2)" strokeWidth={2.5} fill="url(#g1)" />
             </AreaChart>
           </ResponsiveContainer>
-        </div>
-        <div className="card p-5">
+        </div>}
+        <div className={`card p-5 ${fin ? "" : "xl:col-span-3"}`}>
           <h3 className="mb-3 font-bold">Appointment Status (30d)</h3>
           <ResponsiveContainer width="100%" height={180}>
             <PieChart>

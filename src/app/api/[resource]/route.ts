@@ -1,4 +1,4 @@
-import { handleError, requirePermission } from "@/lib/auth";
+import { HttpError, handleError, requirePermission } from "@/lib/auth";
 import { createResource, deleteAllResource, getOne, getResource, listResource, resourceColumns } from "@/lib/crud";
 import { toCSV } from "@/lib/utils";
 import { syncInvoicePayment } from "@/lib/invoice-sync";
@@ -63,6 +63,7 @@ export async function DELETE(req: Request, ctx: Ctx) {
     const { resource } = await ctx.params;
     const def = getResource(resource);
     const user = await requirePermission(def.module, "delete");
+    if (!user.canDeleteAll) throw new HttpError(403, "Only the Super Admin can use Delete All");
     const sp = new URL(req.url).searchParams;
     if (sp.get("confirm") !== "DELETE") {
       return Response.json({ error: "Confirmation required to delete all records" }, { status: 400 });
