@@ -1,5 +1,6 @@
 import nodemailer from "nodemailer";
 import { formatINR } from "@/lib/utils";
+import { indianWhatsAppNumber } from "@/lib/phone";
 import type { InvoiceItem } from "@/db/schema";
 import { DEFAULT_DOCTOR_MESSAGE, DEFAULT_FEEDBACK_MESSAGE, DEFAULT_PATIENT_MESSAGE, DEFAULT_REGISTRATION_MESSAGE, patientAppointmentText } from "@/lib/message-templates";
 
@@ -98,9 +99,7 @@ export async function sendEmail(opts: { to: string; subject: string; text: strin
 }
 
 export function normalizePhone(phone: string) {
-  let digits = phone.replace(/\D/g, "");
-  if (digits.length === 10) digits = "91" + digits;
-  return digits;
+  return indianWhatsAppNumber(phone);
 }
 
 export function whatsappLink(phone: string, message: string) {

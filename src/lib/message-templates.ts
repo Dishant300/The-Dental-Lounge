@@ -1,5 +1,6 @@
 import type { ClinicInfo } from "@/lib/notify";
 import { mapLink } from "@/lib/clinic-id";
+import { indianWhatsAppNumber } from "@/lib/phone";
 
 export type AppointmentMessageData = {
   patientName: string;
@@ -517,8 +518,8 @@ function greetingNow() {
 /** Online booking link, or the clinic's WhatsApp chat when the public website is switched off. */
 export function clinicBookingLink(clinic: ClinicInfo, origin: string) {
   if (clinic.websiteMode === "panel-only") {
-    const digits = (clinic.whatsapp || "").replace(/\D/g, "");
-    return digits ? `https://wa.me/${digits.length === 10 ? `91${digits}` : digits}` : clinic.phone;
+    const digits = indianWhatsAppNumber(clinic.whatsapp);
+    return digits ? `https://wa.me/${digits}` : clinic.phone;
   }
   return `${origin.replace(/\/$/, "")}/book`;
 }

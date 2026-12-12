@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.18.0",
+    "@netlify/blobs": "^11.1.13",
     "@netlify/database": "^2.0.3",
     "@types/nodemailer": "^8.0.2",
     "dotenv": "17.3.1",

@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { CalendarCheck, CheckCircle2, Loader2 } from "lucide-react";
+import { indianWhatsAppNumber } from "@/lib/phone";
 
 type Treatment = { id: number; name: string; category: string | null; price: number };
 
@@ -50,7 +51,7 @@ export function BookingForm({ whatsapp }: { whatsapp?: string }) {
         <p className="mt-3 text-sm text-slate-500">Reference: <span className="font-mono font-bold">#{result.id}</span> · Patient ID: <span className="font-mono font-bold">{result.patientCode}</span></p>
         <div className="mt-6 flex flex-wrap justify-center gap-3">
           {whatsapp && (
-            <a className="btn-primary" href={`https://api.whatsapp.com/send?phone=${whatsapp}&text=${msg}`} target="_blank" rel="noreferrer">
+            <a className="btn-primary" href={`https://api.whatsapp.com/send?phone=${indianWhatsAppNumber(whatsapp)}&text=${msg}`} target="_blank" rel="noreferrer">
               Confirm on WhatsApp
             </a>
           )}

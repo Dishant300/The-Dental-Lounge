@@ -2,6 +2,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { MapPin, Phone, Mail, Clock, Navigation } from "lucide-react";
 import { mapLink } from "@/lib/clinic-id";
+import { indianWhatsAppNumber } from "@/lib/phone";
 import type { ClinicInfo } from "@/lib/notify";
 import { PWAInstallButton } from "@/components/PWAInstallButton";
 
@@ -37,7 +38,7 @@ export function Footer({ clinic }: { clinic: ClinicInfo }) {
         <div className="space-y-3 text-sm">
           <p className="text-lg font-bold">Quick Links</p>
           <Link href="/book" className="block hover:underline">Book an Appointment</Link>
-          <a href={`https://wa.me/${clinic.whatsapp}`} target="_blank" rel="noreferrer" className="block hover:underline">Chat on WhatsApp</a>
+          <a href={`https://wa.me/${indianWhatsAppNumber(clinic.whatsapp)}`} target="_blank" rel="noreferrer" className="block hover:underline">Chat on WhatsApp</a>
           <Link href="/#services" className="block hover:underline">Our Services</Link>
           <Link href="/education" className="block hover:underline">Patient Education Videos</Link>
           <PWAInstallButton />

@@ -1,4 +1,6 @@
+import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
+import { getStore } from "@netlify/blobs";
 import { db } from "@/db";
 import { notifications, patients } from "@/db/schema";
 import { handleError, requirePermission } from "@/lib/auth";
@@ -10,10 +12,34 @@ export const dynamic = "force-dynamic";
 
 /**
  * Sends (WhatsApp Cloud API) or prepares (click-to-chat link) a birthday wish for a patient.
- * Body: { patientId: number, message?: string, logOnly?: boolean }
+ * Body: { patientId: number, message?: string, card?: string (image data URL), logOnly?: boolean }
  * `logOnly` records a wish the user already shared from their phone (card + message) without sending again.
- * With the Cloud API configured, the clinic logo is attached as an image with the wish as its caption.
+ * With the Cloud API configured, the greeting card (or the clinic logo as a fallback) is attached as an
+ * image with the wish as its caption.
  */
+export async function GET() {
+  try {
+    await requirePermission("dashboard", "view");
+    return Response.json({ cloudApi: whatsappApiConfigured() });
+  } catch (e) {
+    return handleError(e);
+  }
+}
+
+/** Stores the greeting card so the WhatsApp Cloud API can fetch it from a public URL. */
+async function storeCard(card: unknown, origin: string) {
+  if (typeof card !== "string") return null;
+  const m = card.match(/^data:image\/(png|jpeg);base64,([A-Za-z0-9+/=]+)$/);
+  if (!m || m[2].length > 4_000_000) return null;
+  try {
+    const key = `${randomUUID()}.${m[1] === "png" ? "png" : "jpg"}`;
+    const bytes = Buffer.from(m[2], "base64");
+    await getStore("birthday-cards").set(key, bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer);
+    return `${origin}/api/patients/birthday/card/${key}`;
+  } catch {
+    return null;
+  }
+}
 export async function POST(req: Request) {
   try {
     const user = await requirePermission("dashboard", "view");
@@ -53,7 +79,8 @@ export async function POST(req: Request) {
       return Response.json({ ok: true });
     }
 
-    const imageUrl = whatsappApiConfigured() ? `${new URL(req.url).origin}/api/logo` : undefined;
+    const origin = new URL(req.url).origin;
+    const imageUrl = whatsappApiConfigured() ? (await storeCard(body.card, origin)) ?? `${origin}/api/logo` : undefined;
     const sent = await sendWhatsApp(recipient, message, imageUrl);
     const link = "link" in sent ? sent.link : null;
     const error = "error" in sent ? sent.error ?? null : null;
