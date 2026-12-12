@@ -1,6 +1,7 @@
-import { and, desc, eq, gte, lte, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, isNotNull, lte, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { appointments, expenses, inventory, invoices, patients, payments } from "@/db/schema";
+import { appointments, expenses, inventory, invoices, notifications, patients, payments } from "@/db/schema";
+import { birthdayWindow } from "@/lib/birthday";
 import { handleError, requirePermission } from "@/lib/auth";
 import { addDays, todayStr } from "@/lib/utils";
 
@@ -14,8 +15,9 @@ export async function GET() {
     const prevMonthStart = todayStr(new Date(new Date().getFullYear(), new Date().getMonth() - 1, 1));
     const prevMonthEnd = todayStr(new Date(new Date().getFullYear(), new Date().getMonth(), 0));
     const d30 = todayStr(addDays(new Date(), -29));
+    const bWindow = birthdayWindow();
 
-    const [todayAppts, unread, patientsTotal, newPatientsMonth, revMonth, revPrev, outstanding, expMonth, lowStock, upcoming, recentOnline, trend, statusMix] =
+    const [todayAppts, unread, patientsTotal, newPatientsMonth, revMonth, revPrev, outstanding, expMonth, lowStock, upcoming, recentOnline, trend, statusMix, birthdayRows] =
       await Promise.all([
         db.select().from(appointments).where(eq(appointments.date, today)).orderBy(appointments.time),
         db.select({ c: sql<number>`count(*)::int` }).from(appointments).where(eq(appointments.isRead, false)),
@@ -35,7 +37,30 @@ export async function GET() {
           .groupBy(payments.date)
           .orderBy(payments.date),
         db.select({ status: appointments.status, c: sql<number>`count(*)::int` }).from(appointments).where(gte(appointments.date, d30)).groupBy(appointments.status),
+        db
+          .select({ id: patients.id, firstName: patients.firstName, lastName: patients.lastName, phone: patients.phone, dob: patients.dob, patientCode: patients.patientCode })
+          .from(patients)
+          .where(and(isNotNull(patients.dob), inArray(sql<string>`to_char(${patients.dob}, 'MM-DD')`, bWindow.map((w) => w.md)))),
       ]);
+
+    // Upcoming birthdays (today + next 4 days), soonest first, with whether a wish was already sent recently.
+    const ids = birthdayRows.map((p) => p.id);
+    const sentRows = ids.length
+      ? await db
+          .select({ patientId: notifications.patientId })
+          .from(notifications)
+          .where(and(eq(notifications.type, "birthday"), inArray(notifications.patientId, ids), gte(notifications.createdAt, addDays(new Date(), -10))))
+      : [];
+    const sent = new Set(sentRows.map((r) => r.patientId));
+    const birthdays = birthdayRows
+      .map((p) => {
+        const md = String(p.dob).slice(5, 10);
+        const w = bWindow.find((x) => x.md === md)!;
+        const born = Number(String(p.dob).slice(0, 4));
+        const turning = born ? Number(w.date.slice(0, 4)) - born : null;
+        return { ...p, date: w.date, daysAway: w.daysAway, turning: turning && turning > 0 && turning < 130 ? turning : null, wished: sent.has(p.id) };
+      })
+      .sort((a, b) => a.daysAway - b.daysAway || a.firstName.localeCompare(b.firstName));
 
     return Response.json({
       today: todayAppts,
@@ -55,6 +80,7 @@ export async function GET() {
       recentOnline,
       trend,
       statusMix,
+      birthdays,
     });
   } catch (e) {
     return handleError(e);

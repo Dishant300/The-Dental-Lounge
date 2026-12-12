@@ -9,6 +9,7 @@ export const SYNCED_TEXT_FIELDS = [
   "patientAppointmentMessage",
   "doctorAppointmentMessage",
   "feedbackMessage",
+  "birthdayMessage",
   "tagline",
   "doctorBio",
   "address",

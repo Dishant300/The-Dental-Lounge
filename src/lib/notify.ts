@@ -18,6 +18,8 @@ export type ClinicInfo = {
   patientAppointmentMessage: string;
   doctorAppointmentMessage: string;
   feedbackMessage: string;
+  /** WhatsApp birthday wish sent from the dashboard. Empty = the default birthday template. */
+  birthdayMessage?: string;
   feedbackUrl: string;
   websiteMode: "website-panel" | "panel-only" | "website-only";
   websiteDesign: "vibrant" | "serene" | "editorial";
@@ -49,6 +51,7 @@ export const DEFAULT_CLINIC: ClinicInfo = {
   patientAppointmentMessage: DEFAULT_PATIENT_MESSAGE,
   doctorAppointmentMessage: DEFAULT_DOCTOR_MESSAGE,
   feedbackMessage: DEFAULT_FEEDBACK_MESSAGE,
+  birthdayMessage: "",
   feedbackUrl: "",
   websiteMode: "website-panel",
   websiteDesign: "vibrant",

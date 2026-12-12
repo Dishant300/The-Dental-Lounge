@@ -8,6 +8,7 @@ import { api, useAdmin } from "@/components/admin/context";
 import { Badge, StatCard, PageHeader } from "@/components/admin/ui";
 import { SendNotification } from "@/components/admin/SendNotification";
 import { formatINR } from "@/lib/utils";
+import { UpcomingBirthdays, type BirthdayRow } from "@/components/admin/BirthdayWishes";
 import { closeAppointmentWhatsApp, reserveAppointmentWhatsApp, sendAppointmentWhatsApp } from "@/components/admin/appointment-whatsapp";
 
 type Appt = { id: number; patientName: string; phone: string | null; email: string | null; date: string; time: string; treatmentType: string | null; status: string; source: string; isRead: boolean };
@@ -19,6 +20,7 @@ type Data = {
   recentOnline: Appt[];
   trend: { date: string; amount: number }[];
   statusMix: { status: string; c: number }[];
+  birthdays: BirthdayRow[];
 };
 
 const COLORS = ["#10b981", "#0ea5e9", "#f59e0b", "#ef4444", "#8b5cf6"];
@@ -132,6 +134,7 @@ export default function Dashboard() {
           </div>
         </div>
         <div className="space-y-6">
+          <UpcomingBirthdays birthdays={d.birthdays ?? []} onChange={load} />
           <div className="card p-5">
             <h3 className="mb-3 flex items-center gap-2 font-bold"><Globe size={16} className="text-[var(--p1)]" /> Latest Online Bookings</h3>
             <div className="space-y-2">
