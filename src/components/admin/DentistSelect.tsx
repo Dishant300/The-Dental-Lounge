@@ -31,6 +31,11 @@ export function useDentists() {
   return list;
 }
 
+/** Comparable form of a dentist name: no "Dr." title, case-insensitive, collapsed whitespace. */
+export function dentistKey(name: string | null | undefined) {
+  return (name ?? "").toLowerCase().replace(/^\s*dr\.?\s+/, "").replace(/\s+/g, " ").trim();
+}
+
 export function DentistSelect({
   value,
   onChange,
@@ -45,8 +50,16 @@ export function DentistSelect({
   ariaLabel?: string;
 }) {
   const dentists = useDentists();
-  const current = value === null || value === undefined ? "" : String(value);
-  const known = dentists.some((d) => d.name === current);
+  const raw = value === null || value === undefined ? "" : String(value);
+  // "Dr. Nidhi Vyas" (clinic default) and "Nidhi Vyas" (staff account) are the same person:
+  // match ignoring the "Dr." title, case and spacing so the dropdown never lists them twice.
+  const match = raw ? dentists.find((d) => dentistKey(d.name) === dentistKey(raw)) : undefined;
+  const current = match ? match.name : raw;
+  const known = !!match;
+  useEffect(() => {
+    if (match && match.name !== raw) onChange(match.name);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [match?.name, raw]);
   return (
     <select className={className} aria-label={ariaLabel} required={required} value={current} onChange={(e) => onChange(e.target.value)}>
       <option value="">— Select Dentist —</option>

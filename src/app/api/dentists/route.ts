@@ -26,7 +26,7 @@ export async function GET() {
       .sort((a, b) => (a.name ?? "").localeCompare(b.name ?? ""));
     const seen = new Set<string>();
     const dentists = ordered.filter((d) => {
-      const key = d.name?.trim().toLowerCase();
+      const key = (d.name ?? "").toLowerCase().replace(/^\s*dr\.?\s+/, "").replace(/\s+/g, " ").trim();
       if (!key || seen.has(key)) return false;
       seen.add(key);
       return true;
