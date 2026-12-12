@@ -8,7 +8,8 @@ export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
   try {
-    await requirePermission("analytics", "view");
+    const user = await requirePermission("analytics", "view");
+    const fin = user.canViewFinance;
     const sp = new URL(req.url).searchParams;
     const { from: f, to } = resolveDateRange({ days: sp.get("days") || "90", from: sp.get("from"), to: sp.get("to") });
     const from = f ?? todayStr(addDays(new Date(), -89));
@@ -34,14 +35,28 @@ export async function GET(req: Request) {
       return { month: m, revenue: rev, expenses: exp, profit: rev - exp };
     });
     const totals = {
-      revenue: revenueByMonth.reduce((s, r) => s + r.v, 0),
-      expenses: expenseByMonth.reduce((s, r) => s + r.v, 0),
+      revenue: fin ? revenueByMonth.reduce((s, r) => s + r.v, 0) : null,
+      expenses: fin ? expenseByMonth.reduce((s, r) => s + r.v, 0) : null,
       appointments: apptStatus.reduce((s, r) => s + r.v, 0),
       completed: apptStatus.find((r) => r.k === "completed")?.v ?? 0,
       cancelled: apptStatus.find((r) => r.k === "cancelled")?.v ?? 0,
       newPatients: newPatients.reduce((s, r) => s + r.v, 0),
     };
-    return Response.json({ range: { from, to }, finance, apptByDay, apptStatus, treatmentMix, sources, peakHours, newPatients, paymentMethods, topPatients, totals });
+    // Revenue and expense figures are only sent to the Super Admin and Admins.
+    return Response.json({
+      range: { from, to },
+      canViewFinance: fin,
+      finance: fin ? finance : [],
+      apptByDay,
+      apptStatus,
+      treatmentMix: fin ? treatmentMix : treatmentMix.map(({ k, v }) => ({ k, v })),
+      sources,
+      peakHours,
+      newPatients,
+      paymentMethods: fin ? paymentMethods : [],
+      topPatients: fin ? topPatients : [],
+      totals,
+    });
   } catch (e) {
     return handleError(e);
   }

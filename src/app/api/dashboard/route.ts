@@ -9,7 +9,8 @@ export const dynamic = "force-dynamic";
 
 export async function GET() {
   try {
-    await requirePermission("dashboard", "view");
+    const user = await requirePermission("dashboard", "view");
+    const fin = user.canViewFinance;
     const today = todayStr();
     const monthStart = today.slice(0, 8) + "01";
     const prevMonthStart = todayStr(new Date(new Date().getFullYear(), new Date().getMonth() - 1, 1));
@@ -69,16 +70,18 @@ export async function GET() {
         unreadBookings: unread[0].c,
         patients: patientsTotal[0].c,
         newPatientsMonth: newPatientsMonth[0].c,
-        revenueMonth: revMonth[0].s,
-        revenuePrevMonth: revPrev[0].s,
+        // Revenue and expense figures are only sent to the Super Admin and Admins.
+        revenueMonth: fin ? revMonth[0].s : null,
+        revenuePrevMonth: fin ? revPrev[0].s : null,
         outstanding: outstanding[0].s,
-        expensesMonth: expMonth[0].s,
+        expensesMonth: fin ? expMonth[0].s : null,
         lowStock: lowStock.length,
       },
       lowStock,
       upcoming,
       recentOnline,
-      trend,
+      trend: fin ? trend : [],
+      canViewFinance: fin,
       statusMix,
       birthdays,
     });

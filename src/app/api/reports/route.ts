@@ -1,7 +1,7 @@
 import { and, gte, lte, sql, eq, desc } from "drizzle-orm";
 import { db } from "@/db";
 import { appointments, expenses, inventory, invoices, patients, payments, treatmentRecords, notifications, patientConsents } from "@/db/schema";
-import { handleError, requirePermission } from "@/lib/auth";
+import { HttpError, handleError, requirePermission } from "@/lib/auth";
 import { resolveDateRange, toCSV, todayStr, addDays } from "@/lib/utils";
 import { summarizeAllDatesForPatient } from "@/lib/progress-notes";
 
@@ -23,22 +23,27 @@ const REPORT_TYPES = [
   { id: "consents", name: "Consent Forms", desc: "Signed & pending consents" },
 ] as const;
 
+/** Reports that are entirely revenue / expense data: Super Admin and Admins only. */
+const FINANCE_REPORTS = new Set(["revenue", "expenses", "pnl"]);
+
 export async function GET(req: Request) {
   try {
     const sp = new URL(req.url).searchParams;
     const format = sp.get("format");
-    await requirePermission("reports", format === "csv" ? "export" : "view");
+    const user = await requirePermission("reports", format === "csv" ? "export" : "view");
+    const fin = user.canViewFinance;
     const type = sp.get("type") || "mis";
+    if (!fin && FINANCE_REPORTS.has(type)) throw new HttpError(403, "Only the Super Admin and Admins can view revenue and expense reports");
     const { from: f, to } = resolveDateRange({ days: sp.get("days") || "30", from: sp.get("from"), to: sp.get("to") });
     const from = f ?? todayStr(addDays(new Date(), -29));
-    const rawRows = await buildReport(type, from, to);
+    const rawRows = await buildReport(type, from, to, fin);
     const rows = rawRows.map((row) => Object.fromEntries(Object.entries(row).map(([key, value]) => [key, value === undefined ? null : value])));
     if (format === "csv") {
       return new Response(toCSV(rows as Record<string, unknown>[]), {
         headers: { "Content-Type": "text/csv", "Content-Disposition": `attachment; filename="${type}-report-${from}-to-${to}.csv"` },
       });
     }
-    return Response.json({ type, from, to, rows, types: REPORT_TYPES });
+    return Response.json({ type, from, to, rows, types: fin ? REPORT_TYPES : REPORT_TYPES.filter((t) => !FINANCE_REPORTS.has(t.id)) });
   } catch (e) {
     return handleError(e);
   }
@@ -46,7 +51,7 @@ export async function GET(req: Request) {
 
 const pname = sql<string>`(select first_name || ' ' || coalesce(last_name,'') from patients where patients.id = patient_id)`;
 
-async function buildReport(type: string, from: string, to: string): Promise<Record<string, unknown>[]> {
+async function buildReport(type: string, from: string, to: string, fin: boolean): Promise<Record<string, unknown>[]> {
   switch (type) {
     case "revenue":
       return db
@@ -193,7 +198,7 @@ async function buildReport(type: string, from: string, to: string): Promise<Reco
       const newPatients = numeric(patientRows[0]?.count);
       const procedures = numeric(treatmentRows[0]?.count);
       const onlineBookings = numeric(onlineRows[0]?.count);
-      return [
+      const rows = [
         { metric: "Period", value: `${from} to ${to}` },
         { metric: "Total Collections (₹)", value: revenue },
         { metric: "Total Billed (₹)", value: billed },
@@ -210,6 +215,9 @@ async function buildReport(type: string, from: string, to: string): Promise<Reco
         { metric: "Procedures Performed", value: procedures },
         { metric: "Avg Revenue / Procedure (₹)", value: procedures ? Math.round(revenue / procedures) : 0 },
       ];
+      // Revenue and expense figures are only shown to the Super Admin and Admins.
+      const financeMetrics = new Set(["Total Collections (₹)", "Total Expenses (₹)", "Net Profit (₹)", "Avg Revenue / Procedure (₹)"]);
+      return fin ? rows : rows.filter((r) => !financeMetrics.has(r.metric));
     }
   }
 }

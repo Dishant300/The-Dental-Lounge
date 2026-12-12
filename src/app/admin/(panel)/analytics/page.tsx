@@ -18,7 +18,8 @@ type Data = {
   newPatients: { m: string; v: number }[];
   paymentMethods: KV[];
   topPatients: { name: string; v: number }[];
-  totals: { revenue: number; expenses: number; appointments: number; completed: number; cancelled: number; newPatients: number };
+  totals: { revenue: number | null; expenses: number | null; appointments: number; completed: number; cancelled: number; newPatients: number };
+  canViewFinance?: boolean;
 };
 const C = ["#0fb5b1", "#154f9c", "#d4a017", "#ec4899", "#8b5cf6", "#f97316", "#10b981", "#64748b"];
 
@@ -40,6 +41,9 @@ export default function AnalyticsPage() {
 
   if (!d) return <div className="text-slate-400">Loading analytics…</div>;
   const t = d.totals;
+  const fin = !!d.canViewFinance && t.revenue !== null;
+  const rev = t.revenue ?? 0;
+  const exp = t.expenses ?? 0;
   const tip = { contentStyle: { borderRadius: 12, border: "none", boxShadow: "0 10px 30px rgba(0,0,0,.15)" } };
 
   return (
@@ -47,15 +51,15 @@ export default function AnalyticsPage() {
       <PageHeader title="Analytics" subtitle={`Insights for ${d.range.from} → ${d.range.to}`}>
         <DaysFilter value={days} onChange={(v) => { setDays(v); setRange({}); }} from={range.from} to={range.to} onRange={(f, to) => setRange({ from: f, to })} />
       </PageHeader>
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard accent label="Collections" value={formatINR(t.revenue)} sub={`Net profit ${formatINR(t.revenue - t.expenses)}`} />
-        <StatCard label="Expenses" value={formatINR(t.expenses)} sub={`${t.revenue ? Math.round((t.expenses / t.revenue) * 100) : 0}% of revenue`} />
+      <div className={`grid gap-4 sm:grid-cols-2 ${fin ? "xl:grid-cols-4" : ""}`}>
+        {fin && <StatCard accent label="Collections" value={formatINR(rev)} sub={`Net profit ${formatINR(rev - exp)}`} />}
+        {fin && <StatCard label="Expenses" value={formatINR(exp)} sub={`${rev ? Math.round((exp / rev) * 100) : 0}% of revenue`} />}
         <StatCard label="Appointments" value={t.appointments} sub={`${t.appointments ? Math.round((t.completed / t.appointments) * 100) : 0}% completed · ${t.cancelled} cancelled`} />
         <StatCard label="New Patients" value={t.newPatients} sub="Registered in period" />
       </div>
 
       <div className="grid gap-6 xl:grid-cols-3">
-        <Panel title="Revenue vs Expenses vs Profit (monthly)" className="xl:col-span-2">
+        {fin && <Panel title="Revenue vs Expenses vs Profit (monthly)" className="xl:col-span-2">
           <ResponsiveContainer width="100%" height={280}>
             <BarChart data={d.finance}>
               <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
@@ -68,8 +72,8 @@ export default function AnalyticsPage() {
               <Bar dataKey="profit" fill="var(--p2)" radius={[6, 6, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
-        </Panel>
-        <Panel title="Appointment Outcomes">
+        </Panel>}
+        <Panel title="Appointment Outcomes" className={fin ? "" : "xl:col-span-3"}>
           <ResponsiveContainer width="100%" height={220}>
             <PieChart>
               <Pie data={d.apptStatus} dataKey="v" nameKey="k" innerRadius={55} outerRadius={90} paddingAngle={3}>{d.apptStatus.map((_, i) => <Cell key={i} fill={C[i % C.length]} />)}</Pie>
@@ -113,7 +117,7 @@ export default function AnalyticsPage() {
         </Panel>
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-4">
+      <div className={`grid gap-6 ${fin ? "xl:grid-cols-4" : "xl:grid-cols-3"}`}>
         <Panel title="New Patients Trend" className="xl:col-span-2">
           <ResponsiveContainer width="100%" height={220}>
             <LineChart data={d.newPatients}>
@@ -131,7 +135,7 @@ export default function AnalyticsPage() {
           </ResponsiveContainer>
           <div className="flex flex-wrap justify-center gap-3 text-xs">{d.sources.map((s, i) => <span key={s.k} className="flex items-center gap-1 capitalize"><span className="h-2.5 w-2.5 rounded-full" style={{ background: C[(i + 2) % C.length] }} />{s.k} ({s.v})</span>)}</div>
         </Panel>
-        <Panel title="Payment Methods">
+        {fin && <Panel title="Payment Methods">
           <div className="space-y-2">
             {d.paymentMethods.map((m, i) => {
               const total = d.paymentMethods.reduce((s, x) => s + x.v, 0) || 1;
@@ -145,7 +149,7 @@ export default function AnalyticsPage() {
           </div>
           <h4 className="mb-2 mt-5 text-xs font-bold uppercase text-slate-500">Top Patients by Billing</h4>
           {d.topPatients.map((p, i) => <div key={i} className="flex justify-between border-b border-slate-100 py-1.5 text-sm last:border-0 dark:border-slate-800"><span>{p.name}</span><span className="font-bold">{formatINR(p.v)}</span></div>)}
-        </Panel>
+        </Panel>}
       </div>
     </div>
   );

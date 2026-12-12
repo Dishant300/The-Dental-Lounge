@@ -58,7 +58,7 @@ export type ResourceConfig = {
 type ItemRow = { description: string; qty: number; rate: number; amount: number };
 
 export function ResourcePage(cfg: ResourceConfig) {
-  const { can, toast } = useAdmin();
+  const { can, toast, user } = useAdmin();
   const [rows, setRows] = useState<Row[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
@@ -313,7 +313,7 @@ export function ResourcePage(cfg: ResourceConfig) {
         <button className="btn-ghost" onClick={refresh}><RefreshCw size={16} className={loading ? "animate-spin" : ""} /></button>
         {can(cfg.module, "export") && <button className="btn-ghost" onClick={() => downloadFile(exportUrl, `${cfg.resource}-export.csv`).catch((e) => toast(e.message, "err"))}><Download size={16} /> Export CSV</button>}
         {can(cfg.module, "create") && <button className="btn-ghost" onClick={() => { setBulkResult(null); setModal("bulk"); }}><Upload size={16} /> Bulk Upload</button>}
-        {can(cfg.module, "delete") && total > 0 && (
+        {user.canDeleteAll && can(cfg.module, "delete") && total > 0 && (
           <button className="btn-ghost !text-rose-600 hover:!bg-rose-50 dark:!text-rose-400 dark:hover:!bg-rose-950/30" onClick={() => { setDeleteConfirm(""); setModal("deleteAll"); }}>
             <Trash2 size={16} /> Delete All
           </button>

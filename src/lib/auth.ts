@@ -8,7 +8,7 @@ const SECRET = process.env.SESSION_SECRET || "sadc-session-secret-change-me";
 
 export { MODULES, ACTIONS } from "@/lib/permissions";
 export type { Module, Action } from "@/lib/permissions";
-import { MODULES, ACTIONS, type Action } from "@/lib/permissions";
+import { MODULES, ACTIONS, FINANCE_MODULES, SUPER_ADMIN_EMAIL, isAdminRoleName, type Action } from "@/lib/permissions";
 
 export function hashPassword(password: string) {
   const salt = randomBytes(16).toString("hex");
@@ -56,6 +56,10 @@ export type SessionUser = {
   roleIds: number[];
   roleName: string;
   isSuperAdmin: boolean;
+  /** Super Admin or Admin/Administrator role: may see revenue and expenses. */
+  canViewFinance: boolean;
+  /** Only the Super Admin account may use "Delete All". */
+  canDeleteAll: boolean;
   permissions: Record<string, string[]>;
 };
 
@@ -91,12 +95,14 @@ export async function getSession(): Promise<SessionUser | null> {
   if (!user || !user.isActive) return null;
   let roleName = "No role";
   let permissions: Record<string, string[]> = {};
+  let hasAdminRole = false;
   const ids = userRoleIds(user);
   if (ids.length) {
     const found = await db.select().from(roles).where(inArray(roles.id, ids));
     const assigned = ids.map((id) => found.find((r) => r.id === id)).filter((r): r is (typeof found)[number] => !!r);
     if (assigned.length) {
       roleName = assigned.map((r) => r.name).join(", ");
+      hasAdminRole = assigned.some((r) => isAdminRoleName(r.name));
       // A user with several roles gets every action any of their roles allows.
       const merged: Record<string, Set<string>> = {};
       for (const r of assigned) {
@@ -120,12 +126,15 @@ export async function getSession(): Promise<SessionUser | null> {
     roleIds: ids,
     roleName,
     isSuperAdmin: user.isSuperAdmin,
+    canViewFinance: user.isSuperAdmin || hasAdminRole,
+    canDeleteAll: user.isSuperAdmin && user.email.trim().toLowerCase() === SUPER_ADMIN_EMAIL,
     permissions,
   };
 }
 
 export function can(user: SessionUser | null, module: string, action: Action = "view") {
   if (!user) return false;
+  if (FINANCE_MODULES.includes(module) && !user.canViewFinance) return false;
   if (user.isSuperAdmin) return true;
   return (user.permissions[module] ?? []).includes(action);
 }
