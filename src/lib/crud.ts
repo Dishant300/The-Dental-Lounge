@@ -1,9 +1,9 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { and, asc, desc, eq, gte, ilike, inArray, lte, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, gte, ilike, inArray, lte, ne, or, sql, type SQL } from "drizzle-orm";
 import { getTableColumns } from "drizzle-orm";
 import type { PgColumn } from "drizzle-orm/pg-core";
 import { db } from "@/db";
-import { patients } from "@/db/schema";
+import { appointments, patients, payments } from "@/db/schema";
 import { HttpError } from "@/lib/auth";
 import { RESOURCES, type ResourceDef, type Row } from "@/lib/resources";
 import { resolveDateRange } from "@/lib/utils";
@@ -83,7 +83,8 @@ export function strip(def: ResourceDef, rows: Row[]) {
   });
 }
 
-export async function listResource(name: string, sp: URLSearchParams) {
+/** Builds the WHERE clause shared by list, export and "Delete All" (search, date range and column filters). */
+function buildWhere(name: string, sp: URLSearchParams) {
   const def = getResource(name);
   const cols = columnsOf(def);
   const table = def.table as any;
@@ -132,7 +133,14 @@ export async function listResource(name: string, sp: URLSearchParams) {
     }
   }
 
-  const where = conds.length ? and(...conds) : undefined;
+  return conds.length ? and(...conds) : undefined;
+}
+
+export async function listResource(name: string, sp: URLSearchParams) {
+  const def = getResource(name);
+  const cols = columnsOf(def);
+  const table = def.table as any;
+  const where = buildWhere(name, sp);
   const sortKey = sp.get("sort") && cols[sp.get("sort")!] ? sp.get("sort")! : "id";
   const dir = sp.get("dir") === "asc" ? asc : desc;
   const limit = Math.min(parseInt(sp.get("limit") || "50", 10) || 50, 5000);
@@ -191,6 +199,45 @@ export async function deleteResource(name: string, id: number) {
   const table = def.table as any;
   await db.delete(table).where(eq(table.id, id));
   return { ok: true };
+}
+
+/**
+ * Deletes every record matching the current search/filters (all records when none are set).
+ * `keepIds` protects rows that must never be removed (e.g. the signed-in user).
+ */
+export async function deleteAllResource(name: string, sp: URLSearchParams, keepIds: number[] = []) {
+  const def = getResource(name);
+  const table = def.table as any;
+  const conds: SQL[] = [];
+  const where = buildWhere(name, sp);
+  if (where) conds.push(where);
+  if (keepIds.length) conds.push(sql`${table.id} not in (${sql.join(keepIds.map((id) => sql`${id}`), sql`, `)})`);
+  const finalWhere = conds.length ? and(...conds) : undefined;
+
+  const targets = (await db.select().from(table).where(finalWhere)) as Row[];
+  if (!targets.length) return { ok: true, deleted: 0 };
+  const ids = targets.map((r) => Number(r.id));
+
+  // Keep linked data consistent, exactly like single-record deletes do.
+  if (name === "invoices") {
+    for (let i = 0; i < ids.length; i += 500) await db.delete(payments).where(inArray(payments.invoiceId, ids.slice(i, i + 500)));
+  }
+  if (name === "treatment-records") {
+    const apptIds = targets.map((r) => Number(r.followUpAppointmentId)).filter(Boolean);
+    for (let i = 0; i < apptIds.length; i += 500) {
+      await db
+        .update(appointments)
+        .set({ status: "cancelled", notes: "Auto-scheduled follow-up — cancelled because the clinical record was deleted" })
+        .where(and(inArray(appointments.id, apptIds.slice(i, i + 500)), ne(appointments.status, "completed")));
+    }
+  }
+  let deleted = 0;
+  for (let i = 0; i < ids.length; i += 500) {
+    const chunk = ids.slice(i, i + 500);
+    await db.delete(table).where(inArray(table.id, chunk));
+    deleted += chunk.length;
+  }
+  return { ok: true, deleted };
 }
 
 export async function bulkCreate(name: string, inputs: Row[]) {

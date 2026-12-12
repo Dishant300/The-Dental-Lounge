@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Plus, Upload, Download, Pencil, Trash2, Search, RefreshCw, FileDown } from "lucide-react";
+import { Plus, Upload, Download, Pencil, Trash2, Search, RefreshCw, FileDown, AlertTriangle } from "lucide-react";
 import { api, useAdmin, downloadFile } from "@/components/admin/context";
 import { Badge, DaysFilter, Modal, PageHeader, fmtDate } from "@/components/admin/ui";
 import { MultiSelect } from "@/components/admin/MultiSelect";
@@ -69,7 +69,8 @@ export function ResourcePage(cfg: ResourceConfig) {
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState<Row | null>(null);
   const [form, setForm] = useState<Record<string, unknown>>({});
-  const [modal, setModal] = useState<"none" | "form" | "bulk">("none");
+  const [modal, setModal] = useState<"none" | "form" | "bulk" | "deleteAll">("none");
+  const [deleteConfirm, setDeleteConfirm] = useState("");
   const [lookups, setLookups] = useState<Record<string, Map<number, string>>>({});
   const [lookupOpts, setLookupOpts] = useState<Record<string, Option[]>>({});
   const [lookupRows, setLookupRows] = useState<Record<string, Row[]>>({});
@@ -163,6 +164,18 @@ export function ResourcePage(cfg: ResourceConfig) {
   async function remove(r: Row) {
     if (!confirm("Delete this record? This cannot be undone.")) return;
     try { await api(`/api/${cfg.resource}/${r.id}`, { method: "DELETE" }); toast("Deleted"); refresh(); } catch (err) { toast((err as Error).message, "err"); }
+  }
+  const isFiltered = Boolean(q) || Object.values(filters).some(Boolean) || (cfg.dateFilter && (days !== "all" || Boolean(range.from || range.to)));
+  async function deleteAll() {
+    if (deleteConfirm.trim().toUpperCase() !== "DELETE") return toast("Type DELETE to confirm", "err");
+    setBusy(true);
+    try {
+      const p = new URLSearchParams(params);
+      p.delete("page"); p.delete("limit"); p.set("confirm", "DELETE");
+      const r = await api<{ deleted: number }>(`/api/${cfg.resource}?${p}`, { method: "DELETE" });
+      toast(`Deleted ${r.deleted} record${r.deleted === 1 ? "" : "s"}`);
+      setModal("none"); setPage(1); refresh(); loadLookups();
+    } catch (err) { toast((err as Error).message, "err"); } finally { setBusy(false); }
   }
   async function bulkUpload() {
     const f = fileRef.current?.files?.[0];
@@ -300,6 +313,11 @@ export function ResourcePage(cfg: ResourceConfig) {
         <button className="btn-ghost" onClick={refresh}><RefreshCw size={16} className={loading ? "animate-spin" : ""} /></button>
         {can(cfg.module, "export") && <button className="btn-ghost" onClick={() => downloadFile(exportUrl, `${cfg.resource}-export.csv`).catch((e) => toast(e.message, "err"))}><Download size={16} /> Export CSV</button>}
         {can(cfg.module, "create") && <button className="btn-ghost" onClick={() => { setBulkResult(null); setModal("bulk"); }}><Upload size={16} /> Bulk Upload</button>}
+        {can(cfg.module, "delete") && total > 0 && (
+          <button className="btn-ghost !text-rose-600 hover:!bg-rose-50 dark:!text-rose-400 dark:hover:!bg-rose-950/30" onClick={() => { setDeleteConfirm(""); setModal("deleteAll"); }}>
+            <Trash2 size={16} /> Delete All
+          </button>
+        )}
         {can(cfg.module, "create") && <button className="btn-primary" onClick={openCreate}><Plus size={16} /> {cfg.createLabel ?? "Add New"}</button>}
       </PageHeader>
 
@@ -400,6 +418,30 @@ export function ResourcePage(cfg: ResourceConfig) {
           <div className="flex flex-col-reverse gap-2 sm:col-span-2 sm:flex-row sm:justify-end">
             <button type="button" className="btn-ghost" onClick={() => setModal("none")}>Cancel</button>
             <button className="btn-primary" disabled={busy}>{busy ? "Saving…" : editing ? "Save Changes" : "Create"}</button>
+          </div>
+        </form>
+      </Modal>
+
+      <Modal open={modal === "deleteAll"} onClose={() => !busy && setModal("none")} title={`Delete All – ${cfg.title}`}>
+        <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); deleteAll(); }}>
+          <div className="flex gap-3 rounded-xl bg-rose-50 p-4 text-sm text-rose-700 dark:bg-rose-950/30 dark:text-rose-300">
+            <AlertTriangle size={20} className="shrink-0" />
+            <div>
+              <p className="font-bold">
+                This permanently deletes {total} {isFiltered ? "record(s) matching your current search and filters" : `record(s) – every entry on this page`}.
+              </p>
+              <p className="mt-1 text-xs">This cannot be undone. Export a CSV first if you may need this data later.{cfg.resource === "users" ? " Your own account is never deleted." : ""}</p>
+            </div>
+          </div>
+          <div>
+            <label className="label">Type <span className="font-mono font-black">DELETE</span> to confirm</label>
+            <input className="input" autoFocus value={deleteConfirm} onChange={(e) => setDeleteConfirm(e.target.value)} placeholder="DELETE" />
+          </div>
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <button type="button" className="btn-ghost" onClick={() => setModal("none")} disabled={busy}>Cancel</button>
+            <button className="btn-danger" disabled={busy || deleteConfirm.trim().toUpperCase() !== "DELETE"}>
+              <Trash2 size={16} /> {busy ? "Deleting…" : `Delete ${total} record(s)`}
+            </button>
           </div>
         </form>
       </Modal>
